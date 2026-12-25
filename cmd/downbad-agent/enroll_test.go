@@ -107,7 +107,7 @@ func TestHostedMachine(t *testing.T) {
 	if err := preflightHost(); err != nil {
 		t.Fatal(err)
 	}
-	var claims, requests, reports atomic.Int32
+	var claims, requests, reports, attempts atomic.Int32
 	token := "ova_" + strings.Repeat("r", 43)
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" {
@@ -143,6 +143,7 @@ func TestHostedMachine(t *testing.T) {
 			}
 			fmt.Fprint(w, token)
 		case "/v1/agent/report":
+			attempts.Add(1)
 			var data sample
 			if r.Header.Get("Authorization") != "Bearer "+token || json.NewDecoder(r.Body).Decode(&data) != nil || data.Memory == 0 || data.Cores == 0 || data.OS != runtime.GOOS {
 				w.WriteHeader(400)
@@ -176,6 +177,16 @@ func TestHostedMachine(t *testing.T) {
 	}
 	out, err := launch().CombinedOutput()
 	if err != nil || reports.Load() == 0 || !hostRunning() || !bytes.Contains(out, []byte("first report confirmed")) {
+		t.Logf("report attempts=%d running=%t", attempts.Load(), hostRunning())
+		if runtime.GOOS == "darwin" {
+			output, _ := exec.Command("/bin/launchctl", "print", fmt.Sprintf("gui/%d/dev.shadylabs.downbad", os.Getuid())).Output()
+			for _, line := range strings.Split(string(output), "\n") {
+				line = strings.TrimSpace(line)
+				if strings.HasPrefix(line, "state =") || strings.HasPrefix(line, "last exit") || strings.HasPrefix(line, "runs =") || strings.HasPrefix(line, "last terminating") {
+					t.Log(line)
+				}
+			}
+		}
 		t.Fatalf("host install: %v claims=%d reports=%d %s", err, claims.Load(), reports.Load(), bytes.ReplaceAll(out, []byte("ABCDEF12"), []byte("[fixture]")))
 	}
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {

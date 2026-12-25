@@ -50,7 +50,14 @@ func plistPath(dir string) string {
 	return filepath.Join(dir, "..", "..", "LaunchAgents", labelID+".plist")
 }
 func start(dir string) error {
-	var path bytes.Buffer
+	var path, home bytes.Buffer
+	userHome, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	if err = xml.EscapeText(&home, []byte(userHome)); err != nil {
+		return err
+	}
 	if err := xml.EscapeText(&path, []byte(filepath.Join(dir, binaryName))); err != nil {
 		return err
 	}
@@ -61,8 +68,8 @@ func start(dir string) error {
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
 <key>ThrottleInterval</key><integer>30</integer>
-<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/Applications/Docker.app/Contents/Resources/bin</string></dict>
-</dict></plist>`, labelID, path.String())
+<key>EnvironmentVariables</key><dict><key>HOME</key><string>%s</string><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/Applications/Docker.app/Contents/Resources/bin</string></dict>
+</dict></plist>`, labelID, path.String(), home.String())
 	file := plistPath(dir)
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		return err
@@ -74,6 +81,12 @@ func start(dir string) error {
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		return err
+	}
+	// Start the newly registered job even in sessions that defer RunAtLoad.
+	if !hostRunning() {
+		if err := exec.Command("/bin/launchctl", "kickstart", domain()+"/"+labelID).Run(); err != nil {
+			return fmt.Errorf("could not start the login agent: %w", err)
+		}
 	}
 	fmt.Println("down bad starts at login. Check Infrastructure for the first report.")
 	return nil
