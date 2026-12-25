@@ -1,5 +1,7 @@
 # down bad agent
 
+Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/cockblock-api/releases) stay available.
+
 Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
 
 ## Windows service
@@ -70,12 +72,12 @@ Set `OVERLINE_URL` to the reachable HTTPS origin of your deployment. HTTP is sup
 
 ## Docker on Linux
 
-Run these commands from the directory containing `agent/` and `overline.env`. Host networking provides the Linux host’s network counters. The empty read-only directory selects the filesystem to measure. Put it on the volume you want to monitor.
+Run these commands from the repository root with a private `overline.env`. Host networking provides the Linux host’s network counters. The empty read-only directory selects the filesystem to measure. Put it on the volume you want to monitor.
 
 ```sh
 chmod 600 overline.env
 mkdir -p .overline-disk
-docker build -t overline-agent ./agent
+docker build -t overline-agent .
 docker run -d --name overline-agent --restart unless-stopped \
   --network host --read-only --cap-drop ALL --env-file overline.env \
   -e OVERLINE_DISK_PATH=/disk -v "$PWD/.overline-disk:/disk:ro" overline-agent
@@ -85,7 +87,7 @@ Stop and remove the container with `docker rm -f overline-agent` when decommissi
 
 ## Native Linux
 
-With Go 1.25 or newer, run `go -C agent build -o overline-agent .`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
+With Go 1.25 or newer, run `go build -o overline-agent .`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
 
 ## Reading the dashboard
 

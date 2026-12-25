@@ -1,0 +1,11 @@
+.env
+.env.*
+*.pem
+*.key
+overline.env
+agent.json
+checks
+/downbad-agent
+/downbad-agent.exe
+/overline-agent
+/dist/
