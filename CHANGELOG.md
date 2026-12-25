@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Request the default browser during interactive enrollment, retain a manual link for headless hosts and keep errors visible until Enter. Reject redirected enrollment before sending host data.
+- Request the default browser during interactive enrollment, retain a manual link for headless hosts and keep errors visible until Enter. Reject redirected enrollment before sending host data. Exercise Linux desktop launch with xdg-open and a fresh Chrome profile.
 
 - Add native browser enrollment for Windows, macOS and Linux. Retain the Docker reporter and existing manual installations.
 

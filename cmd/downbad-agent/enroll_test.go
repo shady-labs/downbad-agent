@@ -237,6 +237,9 @@ func TestHostedMachine(t *testing.T) {
 	if !bytes.Contains(out, []byte("VERIFICATION CODE    ABCDEF12")) || !bytes.Contains(out, []byte(receiver.URL+"/app#developers?request="+fixtureID)) {
 		t.Fatal("missing private terminal instructions")
 	}
+	if visits.Load() == 0 {
+		t.Logf("manual fallback requested=%t", bytes.Contains(out, []byte("Browser unavailable")))
+	}
 	if visits.Load() == 0 && runtime.GOOS == "linux" {
 		t.Error("expected a browser request on the virtual Linux desktop")
 	}

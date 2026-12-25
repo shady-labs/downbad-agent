@@ -2,7 +2,7 @@
 
 ## Browser launch · v1.2.1
 
-Check automatic launch, headless fallback, visible progress and redirected input refusal. Only the fixed origin and validated request ID may reach a browser. The private code stays in the terminal. CI uses disposable runners with synthetic approval and local service reports. Inspect browser page request counts separately from install success. Verify the signed manifest, all nine assets and the tag before updating downstream pins. Revert guide pins to v1.2.0 for rollback. No service update or re-enrollment for existing hosts.
+The first Linux virtual display passed service and report checks without a page request. The desktop test now provisions xdg-open and a separate Chrome profile. Windows confirmed a browser request under Restricted PowerShell. Check automatic launch, headless fallback, visible progress and redirected input refusal. Only the fixed origin and validated request ID may reach a browser. The private code stays in the terminal. CI uses disposable runners with synthetic approval and local service reports. Inspect browser page request counts separately from install success. Verify the signed manifest, all nine assets and the tag before updating downstream pins. Revert guide pins to v1.2.0 for rollback. No service update or re-enrollment for existing hosts.
 
 Mac diagnosis — The login job could start without reporting because its PATH omitted /usr/sbin/netstat. System paths now come first. The clean Mac job requires real host counters and a received sample. Temporary log capture was removed.
 

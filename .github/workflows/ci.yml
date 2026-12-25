@@ -39,7 +39,20 @@ jobs:
         shell: bash
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then
-            BROWSER=google-chrome xvfb-run -a go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+            # A minimal runner has no configured desktop browser. Use an isolated Chrome profile.
+            if [[ ! -x /usr/bin/xdg-open ]]; then
+              sudo apt-get update -qq
+              sudo apt-get install -y --no-install-recommends xdg-utils
+            fi
+            command -v google-chrome
+            unset SSH_TTY SSH_CONNECTION
+            export BROWSER="$RUNNER_TEMP/test-browser"
+            cat > "$BROWSER" <<'SCRIPT'
+          #!/bin/sh
+          exec google-chrome --no-first-run --no-default-browser-check --user-data-dir="$RUNNER_TEMP/browser-profile" "$@" 2>"$RUNNER_TEMP/browser.log"
+          SCRIPT
+            chmod 700 "$BROWSER"
+            xvfb-run -a go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
           else
             go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
           fi
