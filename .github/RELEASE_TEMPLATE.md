@@ -1,56 +1,38 @@
-<!-- Title: down bad agent {{tag}} · {{short headline}}
-Replace every placeholder. Remove missing assets and irrelevant commands.
-Use the exact tag in every URL. Confirm upgrade steps, dashboard pins, signing
-and native test coverage for this release. Add breaking changes and recovery
-steps above setup when needed. Remove this comment before publishing. -->
-
 > [!NOTE]
-> **{{upgrade}}** {{impact}}
+> **Upgrading an existing server?** Review the changes below before updating. Publishing a release does not upgrade installed agents.
 
 ## What changed
 
-{{changes}}
+{{.Changes}}
 
 ## Connect a server
 
 Open [down bad](https://overline-pilot.vercel.app/app) and choose **Infrastructure → Add server**. Select the server’s operating system and run the one-time command on that machine. Keep the enrollment code private.
 
-{{dashboard}}
-
+The dashboard may install a different version. {{if or .Rows .Installer}}For this exact release, use the files attached below.{{end}}
+{{if .Rows}}
 ## Manual downloads
 
 | Platform | Intel / AMD (x64) | ARM64 |
 | :-- | :-- | :-- |
-| [macOS](https://github.com/shady-labs/downbad-agent/blob/{{tag}}/README.md#macos-login-agent) | [Intel Mac](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-darwin-amd64) | [Apple silicon](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-darwin-arm64) |
-| [Windows](https://github.com/shady-labs/downbad-agent/blob/{{tag}}/README.md#windows-service) | [Windows x64](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-windows-amd64.exe) | [Windows ARM64](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-windows-arm64.exe) |
-| [Linux](https://github.com/shady-labs/downbad-agent/blob/{{tag}}/README.md#native-linux) | [Linux x64](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-linux-amd64) | [Linux ARM64](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/downbad-agent-linux-arm64) |
-
-[Linux Docker installer](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/install.sh) · [SHA-256 checksums](https://github.com/shady-labs/downbad-agent/releases/download/{{tag}}/SHA256SUMS)
-
-{{signing}} Compare your download’s hash with the matching filename in **SHA256SUMS** before running it.
-
+{{range .Rows -}}
+| [{{.Platform}}]({{$.Readme}}#{{.Anchor}}) | {{.Intel}} | {{.ARM}} |
+{{end}}{{end}}
+{{if .Installer}}[Linux Docker installer]({{.Installer}}){{end}}
+{{if .Sums}}
+[SHA-256 checksums]({{.Sums}}) · Compare the hash of your download with its entry in **SHA256SUMS** before running it.
+{{if .Examples}}
 <details>
 <summary>How to check your download</summary>
 
-Run the command for your platform in the downloads folder. Substitute your exact filename if you chose a different architecture.
-
-**macOS · Terminal**
-```sh
-shasum -a 256 downbad-agent-darwin-arm64
+Run the command for your platform in the downloads folder. Substitute the exact filename you downloaded.
+{{range .Examples}}
+**{{.Label}}**
+```{{.Shell}}
+{{.Command}}
 ```
-
-**Windows · PowerShell**
-```powershell
-Get-FileHash .\downbad-agent-windows-amd64.exe -Algorithm SHA256
-```
-
-**Linux · Shell**
-```sh
-sha256sum downbad-agent-linux-amd64
-```
-
+{{end}}
 If the hashes differ, stop and [report the issue](https://github.com/shady-labs/downbad-agent/issues).
 
 </details>
-
-{{coverage}}
+{{end}}{{end}}

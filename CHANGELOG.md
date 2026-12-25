@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Publish a GitHub draft with formatted notes and platform download links in one command.
+
 - Add a reusable GitHub release template with upgrade guidance, platform downloads and checksum instructions.
 - Refresh agent dependencies in the maintenance update.
 

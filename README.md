@@ -45,6 +45,7 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 
 ```text
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
+cmd/release-notes/       Format GitHub release descriptions
 cmd/installer/           Print the complete dashboard Linux installer
 installer.go             Embed the allowlisted Linux source at Go build time
 installers/linux/        Shell template and Dockerfile for the one-line install
@@ -53,7 +54,7 @@ scripts/                 Cross-build desktop release files and SHA256SUMS
 HISTORY.md               Original and filtered Git commit IDs
 ```
 
-Start with Go 1.25 or newer. Run these commands from the repository root.
+Start with Go 1.26 or newer. Run these commands from the repository root.
 
 ```sh
 go vet ./...
@@ -67,13 +68,25 @@ The root Go package exports `installer.Linux()`. The [API](https://github.com/sh
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
-## Writing release notes
+## Publish a release
 
-Copy the [release template](.github/RELEASE_TEMPLATE.md) into the GitHub release editor. Use [v1.1.1](https://github.com/shady-labs/downbad-agent/releases/tag/v1.1.1) as an example. Replace every placeholder, including the tag in download links. State who needs to upgrade and which builds the dashboard actually installs. Remove unused platform rows and verify each link against the uploaded artifacts and checksum file. Distinguish native tests from cross-builds.
+Use Go 1.26 and your authenticated GitHub CLI from the repository root. Create a GitHub **draft** with the intended tag and target commit. Attach the tested downloads and SHA256SUMS before saving. Write upgrade, signing and test guidance in the description. Leave it empty for GitHub-generated changes. Custom titles are preserved.
+
+Replace the example version with your draft tag and publish with one command.
+
+```sh
+go run ./cmd/release-notes -publish v1.2.0
+```
+
+Omit `-publish` to preview. For example, `go run ./cmd/release-notes v1.1.1` renders the historical release without changing it.
+
+The command uses the [template](.github/RELEASE_TEMPLATE.md) and the uploaded filenames to build the table and checksum examples. It requires the checksum file and a download, checks for unfinished uploads and re-reads the draft before sending the notes and publication flag together. Verify asset hashes yourself before publishing. Existing public releases are never edited.
+
+Use the command instead of clicking **Publish release** on GitHub. Direct publication bypasses formatting. No GitHub Actions runner or extra secret is required.
 
 ## Building desktop releases
 
-Use Go 1.25.12 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag in [downbad-agent releases](https://github.com/shady-labs/downbad-agent/releases). For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
+Use Go 1.26 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag in [downbad-agent releases](https://github.com/shady-labs/downbad-agent/releases). For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
 
 ## Linux one-command installation
 
@@ -117,7 +130,7 @@ Stop and remove the container with `docker rm -f overline-agent` when decommissi
 
 ## Native Linux
 
-With Go 1.25 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
+With Go 1.26 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
 
 ## Reading the dashboard
 

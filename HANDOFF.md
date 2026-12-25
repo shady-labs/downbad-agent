@@ -2,9 +2,9 @@
 
 ## Release notes
 
-Use [.github/RELEASE_TEMPLATE.md](.github/RELEASE_TEMPLATE.md) manually for future GitHub releases. This documentation PR refreshes the v1.1.1 write-up without rebuilding published assets or moving its tag. Check the live title, the eight download links and the setup links against the tagged README. Current master includes later dependency updates, so verify v1.1.1 against its published checksums.
+Save a GitHub draft and publish it using `go run ./cmd/release-notes -publish vX.Y.Z` from master. See README for asset requirements. Run without -publish for preview. The template is rendered by Go. The GitHub UI does not apply it automatically. The previous Actions preview was blocked by the organization billing lock, so this branch removes that workflow.
 
-Local checks passed for Go module verification, vet, race tests, installer syntax, six target builds and cross-compilation of both Windows test binaries. The draft links match all eight release assets and the tagged installation guide. No runtime deployment is needed.
+The local v1.1.1 preview matched all eight URLs. Simulated API tests cover custom and generated notes, publishing a draft in one update, partial assets, incomplete uploads, concurrent edits and rejection of published releases. The Go suite, vet, installer syntax, Windows test compilation and six target builds passed locally. No public test release was created. Confirm the first real draft publication and links when cutting the next version.
 
 ## History import
 
