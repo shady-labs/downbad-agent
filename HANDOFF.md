@@ -1,5 +1,13 @@
 # down bad agent handoff
 
+## Sprint 4.6 · v1.3.0
+
+Deploy the API and interface before promoting the new agent. The browser opens /connect with a request ID fragment. A desktop start offers an ephemeral IPv4 loopback port and SHA-256 challenge. Only an explicit desktop response enables proof retrieval. The proof binds a browser to a pending request and never replaces signed-in workspace approval. Use the verifier for polling and send running after checking the local service. An install error reports failed. Check for a real first sample before claiming success.
+
+SSH and headless installs retain the terminal code. Windows displays proper line breaks and supports C to copy while approval is pending. Test the physical keyboard and clipboard separately from automated checks. Keep codes out of redirected output. Interactive older API fallback retries the original start only after HTTP 400. No changes to service credentials, installation paths, Docker or MCP.
+
+On each disposable hosted OS inspect the browser visit count, proof verification, service health, first report, duplicate guard and cleanup. The test uses a local synthetic API and browser JS. Record any macOS manual Chrome fallback separately. Check the signed manifest and all nine assets before updating download pins. For rollback restore the v1.2.1 guide pins and keep manual approval supported. No action is needed on already enrolled machines.
+
 ## Browser launch · v1.2.1
 
 The first Linux virtual display passed service and report checks without a page request. The desktop test now provisions xdg-open and a separate Chrome profile. The second Linux run also reported zero requests. Configure the test browser as the default HTTP handler as well as BROWSER. Windows confirmed a browser request under Restricted PowerShell. The configured Linux browser and Windows both reached the page. A Mac on Apple silicon opened the default browser. Allow a fresh desktop twelve pending polls before checking the manual link separately in Chrome on the Mac runner. Record default and manual outcomes separately. Check automatic launch, headless fallback, visible progress and redirected input refusal. Only the fixed origin and validated request ID may reach a browser. The private code stays in the terminal. CI uses disposable runners with synthetic approval and local service reports. Inspect browser page request counts separately from install success. Verify the signed manifest, all nine assets and the tag before updating downstream pins. Revert guide pins to v1.2.0 for rollback. No service update or re-enrollment for existing hosts.

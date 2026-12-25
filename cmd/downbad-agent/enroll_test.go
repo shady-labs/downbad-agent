@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -84,7 +86,7 @@ func TestDeviceEnrollment(t *testing.T) {
 			}, func(link string) error {
 				opened <- link
 				return fmt.Errorf("private error %s", fixtureVerifier)
-			}}
+			}, false}
 			if s.connect(ctx, "bad/name") == nil {
 				t.Fatal("invalid hostname accepted")
 			}
@@ -96,7 +98,7 @@ func TestDeviceEnrollment(t *testing.T) {
 			} else {
 				select {
 				case link := <-opened:
-					if link != receiver.URL+"/app#developers?request="+fixtureID || len(opened) != 0 || !strings.Contains(output.String(), "VERIFICATION CODE    ABCDEF12") || !strings.Contains(output.String(), link) {
+					if link != receiver.URL+"/connect#request="+fixtureID || len(opened) != 0 || !strings.Contains(output.String(), "\nABCDEF12\n") || !strings.Contains(output.String(), link) {
 						t.Fatal("unsafe launch or missing fallback")
 					}
 				case <-time.After(time.Second):
@@ -121,6 +123,7 @@ func TestDeviceEnrollment(t *testing.T) {
 }
 
 func TestRedirectedEnrollment(t *testing.T) {
+	t.Setenv("DOWNBAD_NO_BROWSER", "1")
 	input, output, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -143,12 +146,27 @@ func TestHostedMachine(t *testing.T) {
 	if err := preflightHost(); err != nil {
 		t.Fatal(err)
 	}
-	var claims, requests, reports, attempts, visits, polls atomic.Int32
+	var claims, requests, reports, attempts, visits, polls, port atomic.Int32
+	var proofOK, runningOK, manualStarted atomic.Bool
+	var challenge atomic.Value
+	profile := t.TempDir()
+	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
+	defer cancel()
 	token := "ova_" + strings.Repeat("r", 43)
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == "GET" && r.URL.Path == "/app" && r.URL.RawQuery == "" {
+		if r.Method == "GET" && r.URL.Path == "/connect" && r.URL.RawQuery == "" {
 			visits.Add(1)
-			fmt.Fprint(w, "Disposable down bad browser launch check")
+			w.Header().Set("Content-Type", "text/html")
+			w.Header().Set("Cache-Control", "no-store")
+			fmt.Fprintf(w, `<!doctype html><title>Disposable down bad browser test</title>
+<script type="module">
+if (location.hash === "#request=%s") {
+ const response = await fetch("http://127.0.0.1:%d/connect/%s", {
+  method:"POST", headers:{"X-Downbad-Connect":"1"}, credentials:"omit",redirect:"error"
+ });
+ if (response.ok) await fetch("/fixture-check", {method:"POST",body:await response.text()});
+}
+</script>`, fixtureID, port.Load(), fixtureID)
 			return
 		}
 		if r.Method != "POST" {
@@ -156,14 +174,32 @@ func TestHostedMachine(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
+		case "/fixture-check":
+			var reply struct{ Proof string }
+			if json.NewDecoder(r.Body).Decode(&reply) != nil || !verifierPattern.MatchString(reply.Proof) {
+				w.WriteHeader(400)
+				return
+			}
+			digest := sha256.Sum256([]byte(reply.Proof))
+			if base64.RawURLEncoding.EncodeToString(digest[:]) != challenge.Load() {
+				w.WriteHeader(403)
+				return
+			}
+			proofOK.Store(true)
+			w.WriteHeader(204)
 		case "/v1/authorization/start":
-			var body map[string]string
-			if json.NewDecoder(r.Body).Decode(&body) != nil || body["client"] != "machine" || body["platform"] != runtime.GOOS || body["access"] != "enroll" || body["name"] == "" {
+			var body struct {
+				Client, Platform, Access, Name, Challenge string
+				Port                                      int32
+			}
+			if json.NewDecoder(r.Body).Decode(&body) != nil || body.Client != "machine" || body.Platform != runtime.GOOS || body.Access != "enroll" || body.Name == "" || body.Port < 1024 || body.Port > 65535 || !verifierPattern.MatchString(body.Challenge) {
 				w.WriteHeader(400)
 				return
 			}
 			requests.Add(1)
-			json.NewEncoder(w).Encode(approval{ID: fixtureID, Verifier: fixtureVerifier, Code: "ABCDEF12"})
+			port.Store(body.Port)
+			challenge.Store(body.Challenge)
+			json.NewEncoder(w).Encode(approval{ID: fixtureID, Verifier: fixtureVerifier, Code: "ABCDEF12", Desktop: true})
 		case "/v1/authorization/poll":
 			var body map[string]string
 			if json.NewDecoder(r.Body).Decode(&body) != nil || body["id"] != fixtureID || body["verifier"] != fixtureVerifier {
@@ -171,14 +207,32 @@ func TestHostedMachine(t *testing.T) {
 				return
 			}
 			reply := approval{State: "waiting"}
-			// A fresh desktop can take longer than one poll to start its browser.
-			// Leave the server available for startup before simulating manual approval.
-			if claims.Load() == 0 && visits.Load() == 0 && polls.Add(1) <= 12 {
+			// Do not simulate workspace approval until browser JS has actually
+			// completed CORS with the installed executable on a different port.
+			if !proofOK.Load() {
+				n := polls.Add(1)
+				if n >= 24 {
+					t.Error("loopback browser proof not received")
+					w.WriteHeader(410)
+					return
+				}
+				if n == 12 && runtime.GOOS == "darwin" {
+					// Test a fresh profile if first-launch dialogs block Safari.
+					manualStarted.Store(true)
+					app := "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+					link := "http://" + r.Host + "/connect#request=" + fixtureID
+					go func() {
+						_ = exec.CommandContext(ctx, app, "--headless", "--no-first-run", "--user-data-dir="+profile, link).Run()
+					}()
+				}
 				reply.State = "pending"
 			} else if claims.Load() == 0 {
 				reply = approval{State: "install", Install: fixtureTicket}
-			} else if reports.Load() > 0 {
-				reply.State = "reported"
+			} else if body["progress"] == "running" {
+				runningOK.Store(true)
+				if reports.Load() > 0 {
+					reply.State = "reported"
+				}
 			}
 			json.NewEncoder(w).Encode(reply)
 		case "/v1/agent/claim":
@@ -210,8 +264,6 @@ func TestHostedMachine(t *testing.T) {
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v %s", err, out)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
-	defer cancel()
 	launch := func() *exec.Cmd {
 		if runtime.GOOS == "windows" {
 			c := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", `if ((Get-ExecutionPolicy) -ne 'Restricted') {exit 90}; & $env:FIXTURE_EXE enroll; exit $LASTEXITCODE`)
@@ -236,32 +288,17 @@ func TestHostedMachine(t *testing.T) {
 				}
 			}
 		}
-		t.Fatalf("host install: %v claims=%d reports=%d %s", err, claims.Load(), reports.Load(), bytes.ReplaceAll(out, []byte("ABCDEF12"), []byte("[fixture]")))
+		t.Fatalf("host install: %v claims=%d reports=%d", err, claims.Load(), reports.Load())
 	}
-	if !bytes.Contains(out, []byte("VERIFICATION CODE    ABCDEF12")) || !bytes.Contains(out, []byte(receiver.URL+"/app#developers?request="+fixtureID)) {
-		t.Fatal("missing private terminal instructions")
-	}
-	t.Logf("default browser requests=%d", visits.Load())
-	if visits.Load() == 0 {
-		t.Logf("manual fallback requested=%t", bytes.Contains(out, []byte("Browser unavailable")))
-	}
-	if visits.Load() == 0 && runtime.GOOS == "darwin" {
-		// A new Mac can have a browser first-run dialog. Test the printed URL
-		// independently with a fresh Chrome profile in that case.
-		t.Log("no default page fetch, checking manual link in Chrome")
-		profile := t.TempDir()
-		app := "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-		manualCtx, stop := context.WithTimeout(ctx, 30*time.Second)
-		defer stop()
-		manual := exec.CommandContext(manualCtx, app, "--headless", "--no-first-run", "--user-data-dir="+profile, "--dump-dom", receiver.URL+"/app#developers?request="+fixtureID)
-		if err := manual.Run(); err != nil {
-			t.Fatal("manual browser check", err)
+	for _, sensitive := range []string{"ABCDEF12", fixtureID, fixtureTicket, fixtureVerifier, token} {
+		if bytes.Contains(out, []byte(sensitive)) {
+			t.Fatal("redirected output disclosed enrollment details")
 		}
 	}
-	if visits.Load() == 0 {
-		t.Error("expected a browser request on the disposable desktop")
+	if visits.Load() == 0 || !proofOK.Load() || !runningOK.Load() {
+		t.Fatal("missing desktop enrollment evidence")
 	}
-	t.Logf("local browser page requests=%d, manual link available=true", visits.Load())
+	t.Logf("browser page requests=%d, manual Chrome fallback=%t, verified loopback proof and running service", visits.Load(), manualStarted.Load())
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {
 		t.Error("repeat enrollment was not blocked")
 	}
@@ -275,4 +312,37 @@ func TestHostedMachine(t *testing.T) {
 		t.Fatalf("cleanup failed %v", err)
 	}
 	t.Log("native install, local service, authenticated first report, duplicate prevention and cleanup passed", runtime.GOOS)
+}
+
+func TestReadableApproval(t *testing.T) {
+	for _, shortcut := range []bool{false, true} {
+		var out bytes.Buffer
+		link := "https://example.org/connect#request=" + fixtureID
+		showApproval(&out, "fixture", "https://example.org", "ABCDEF12", link, shortcut)
+		text := out.String()
+		if strings.Contains(text, "\\n") || !strings.Contains(text, "\nABCDEF12\n") || !strings.Contains(text, "\n"+link+"\n") || strings.Contains(text, "Press C") != shortcut || strings.Count(text, "ABCDEF12") != 1 {
+			t.Error("expected standalone code and URL")
+		}
+	}
+}
+
+func TestCopyOnlyCode(t *testing.T) {
+	var out bytes.Buffer
+	var copied []string
+	write := func(s string) error { copied = append(copied, s); return nil }
+	copyVerificationCode(&out, "ABCDEF12", write)
+	if !strings.Contains(out.String(), "Code copied") {
+		t.Fatal("no confirmation")
+	}
+	for _, invalid := range []string{fixtureTicket, fixtureVerifier, "ABCDEF12\n", "https://example.org"} {
+		copyVerificationCode(&out, invalid, write)
+	}
+	if len(copied) != 1 || copied[0] != "ABCDEF12" {
+		t.Fatal("unexpected clipboard contents")
+	}
+	out.Reset()
+	copyVerificationCode(&out, "ABCDEF12", func(string) error { return fmt.Errorf("ABCDEF12") })
+	if !strings.Contains(out.String(), "Copy unavailable") || strings.Contains(out.String(), "ABCDEF12") {
+		t.Fatal("unsafe clipboard error")
+	}
 }

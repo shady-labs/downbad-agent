@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## v1.3.0
+
+- Connect a desktop through the default browser without copying a code. Confirm the machine and workspace before installation. Existing installations keep running.
+- Check the running service and first report separately. Keep fallback codes private on SSH and headless machines.
+
+- Display the enrollment code and fallback link on separate lines. In the interactive Windows console press C to copy just the eight characters while approval is pending.
+
+## v1.2.1
 
 - Request the default browser during interactive enrollment, retain a manual link for headless hosts and keep errors visible until Enter. Reject redirected enrollment before sending host data. Exercise Linux desktop launch with xdg-open and a fresh Chrome profile registered as the HTTP handler on the disposable runner. Distinguish automatic visits from manual link checks on clean Macs.
+
+## Earlier releases
 
 - Add native browser enrollment for Windows, macOS and Linux. Retain the Docker reporter and existing manual installations.
 
