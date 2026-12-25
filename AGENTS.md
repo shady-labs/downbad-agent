@@ -1,5 +1,7 @@
 # down bad agent
 
+**Signing boundary** — Before bumping VERSION, restrict the GitHub `agent-release` environment to protected master releases with a required reviewer. Scope the signing secret and matching public verification variable to that environment only. Never use a repository-wide signing secret. No production signing material is configured by this change.
+
 ## Team updates
 
 - For roadmap questions, lead with the next relevant sprint and its goal. For sprint plans, progress reports and handoffs, summarize each relevant epic once across repositories. Use a short line with the epic link, current outcome or status, and next action. Surface blockers, decisions and failed or skipped checks even in a brief update.
@@ -22,6 +24,10 @@ Example update for a hypothetical sprint
 5. Move active cards to In Progress. After authorized delivery, record evidence on each completed issue, close it and verify Done on the board. Keep partial work open with an owner and next step. Close the epic only when all children and the integrated outcome are verified. Report PRs, deployed revisions and outstanding work across repositories.
 
 Test old and new client compatibility with the API and rehearse rollback without re-enrollment. Keep VERSION unchanged unless a release is explicitly authorized. Verify all six artifacts and checksums before downstream projects adopt a new pin.
+
+## Signed releases and host plans
+
+Keep signing keys out of PRs and test fixtures. Rehearse with ephemeral keys only. Publication needs the dedicated AGENT_SIGNING_SEED secret, a matching AGENT_VERIFY_KEY and separate authorization. Verify all nine assets. Keep the offline agentctl tool independent from reporting. Exercise replay, a rejected change and rollback with a disposable enrollment. Never transmit bindings.json or private targets.
 
 ## CI policy
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Sign all six binaries and the Linux installer through a version-bound checksum manifest. Require release key provisioning before the next publication.
+- Add offline agentctl verification, opt-in native updates, rollback and host-side plan resolution for existing agents.
+
 - Test enrollment races and reporting isolation, keep transport diagnostics free of response details and document credential replacement.
 - Use the standard Intel macOS CI pool and retain Apple silicon builds. Match both Linux builders to the Go 1.26 module requirement with a pinned image digest.
 

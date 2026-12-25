@@ -7,12 +7,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"text/template"
+
+	"github.com/shady-labs/downbad-agent/internal/agentrelease"
 )
 
-var stable = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
+var stable = agentrelease.Stable
 
 func command(name string, args ...string) *exec.Cmd {
 	c := exec.Command(name, args...)
@@ -68,10 +69,7 @@ func build(dir string) ([]asset, error) {
 	var files []string
 	for _, platform := range []string{"darwin", "linux", "windows"} {
 		for _, arch := range []string{"amd64", "arm64"} {
-			name := "downbad-agent-" + platform + "-" + arch
-			if platform == "windows" {
-				name += ".exe"
-			}
+			name := agentrelease.Binary(platform, arch)
 			fmt.Fprintln(os.Stderr, "Building", name)
 			c := command("go", "build", "-mod=readonly", "-buildvcs=false", "-trimpath", "-ldflags=-s -w", "-o", filepath.Join(dir, name), "./cmd/downbad-agent")
 			c.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS="+platform, "GOARCH="+arch)
@@ -146,8 +144,11 @@ func fullRelease(tag string, dry bool, t *template.Template) error {
 	if !stable.MatchString(tag) {
 		return errors.New("expected stable version vX.Y.Z")
 	}
+	key, err := signingKey(dry)
+	if err != nil {
+		return err
+	}
 	var sha string
-	var err error
 	if !dry {
 		sha, err = preflight(tag, github)
 		if err != nil {
@@ -163,6 +164,11 @@ func fullRelease(tag string, dry bool, t *template.Template) error {
 	if err != nil {
 		return err
 	}
+	signature, err := signBundle(dir, tag, key)
+	if err != nil {
+		return err
+	}
+	assets = append(assets, signature)
 	if dry {
 		body, err := render(t, release{Tag: tag, Body: "GitHub will generate changes from the release commit.", Assets: assets})
 		if err != nil {

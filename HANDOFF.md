@@ -1,5 +1,15 @@
 # down bad agent handoff
 
+**Signing boundary** — Before bumping VERSION, restrict the GitHub `agent-release` environment to protected master releases with a required reviewer. Scope the signing secret and matching public verification variable to that environment only. Never use a repository-wide signing secret. No production signing material is configured by this change.
+
+## Sprint 4.5 · Signed updates and local host plans
+
+**Before publishing** the release maintainer must provision the dedicated AGENT_SIGNING_SEED secret and matching AGENT_VERIFY_KEY variable and distribute the trusted public key independently. No production signing keys were provisioned in this sprint. Publication fails closed without them. VERSION remains v1.1.1. No publication or installer pin change. Follow [verified updates](README.md#verified-agent-updates) and obtain release authorization separately.
+
+For [verified installation](https://github.com/shady-labs/downbad-infra/issues/78), the signing rehearsal and all six builds passed with a disposable key. Verified vet, race tests, installer syntax, release-plan tests, desktop builds and Windows test cross-compilation. Tests reject tampered assets, modified manifests, tag substitution and missing approval. Native binary rollback keeps the same service, token and checks. Container upgrades remain operator-managed. Verify hosted jobs before merge. No real Windows service restart or production publication was tested.
+
+For [host configuration](https://github.com/shady-labs/downbad-infra/issues/79), a disposable macOS arm64 enrollment used the Sprint 4.5 CLI export twice, applied the same host plan twice, then ran the v1.1.1 reporter, a locally signed update and the restored original sequentially. The loopback receiver saw one report from each with no private target in the payload and unchanged credentials. No production hosts were contacted. Use [host plans](README.md#apply-an-approved-host-plan) for operator approval and rollback. Keep edited targets local.
+
 ## Sprint 4.4 · Release safeguards
 
 Enrollment and reporting checks now cover single-use contention, expiration, revoked and replacement identities, cross-host isolation, redirect rejection and bounded requests. Claim tests run on Windows and macOS. All native targets test reporting. These use a synthetic receiver. The API owns database enforcement. See [rotation and recovery](README.md#rotate-a-reporting-credential-or-recover-enrollment).
