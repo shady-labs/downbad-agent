@@ -1,5 +1,11 @@
 # down bad agent
 
+Keep clients in `cmd/downbad-agent`, the exported Linux bundle in the root installer package and the one-line build files in `installers/linux`. Preserve the five-file allowlist. Keep external calls out of package initialization. Never embed repository directories or credentials.
+
+Use Go 1.25+. Run the README checks and `sh scripts/build-desktop-agents.sh <fresh-directory>`. Build Linux amd64 and arm64 and compile the Windows tests for both architectures. For installer changes run the Linux package tests and a container report test with a disposable receiver. Record any missing native OS coverage. Verify the tagged archive with a clean module download before API adoption. Do not change published tags or replace legacy assets.
+
+Follow the version and compatibility instructions in README.md and HISTORY.md.
+
 This repository owns the native Go agent and installer packaging. The Go API owns registration, claims and report ingestion. Coordinate protocol changes with the API before releasing clients. Preserve deployed paths, service IDs, environment names, token formats and on-disk settings. Never commit credentials, installer codes, private targets or personal samples.
 
 Use a short-lived branch from master and a pull request. Keep master protected against direct pushes, deletion and force pushes. Update README.md, HANDOFF.md and CHANGELOG.md before each push. Record tests, release status and follow-up. Use synthetic local fixtures and keep actual monitoring off production during tests. Run go vet and race tests and cross-build supported systems. Publish immutable release assets and preserve old downloads. This repository has no Vercel or database deployment.

@@ -41,9 +41,35 @@ If enrollment succeeded but startup failed, run the installed executable with `s
 
 After exit, delete the installation folder. Remove the server from Infrastructure to revoke the credential and erase its stored history.
 
+## Source map and release boundary
+
+```text
+cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
+cmd/installer/           Print the complete dashboard Linux installer
+installer.go             Embed the allowlisted Linux source at Go build time
+installers/linux/        Shell template and Dockerfile for the one-line install
+Dockerfile               Build the Linux image directly from this checkout
+scripts/                 Cross-build desktop release files and SHA256SUMS
+HISTORY.md               Original and filtered Git commit IDs
+```
+
+Start with Go 1.25 or newer. Run these commands from the repository root.
+
+```sh
+go vet ./...
+go test -race -count=1 ./...
+go build -o downbad-agent ./cmd/downbad-agent
+go run ./cmd/installer > /tmp/downbad-install.sh
+sh -n /tmp/downbad-install.sh
+```
+
+The root Go package exports `installer.Linux()`. The [API](https://github.com/shady-labs/cockblock-api) pins an immutable module version and serves the assembled script at `/install.sh`. The template needs build inputs and cannot run on its own. A client PR does not update a running agent or deploy the API. To promote a Linux change, tag the tested module, update the dependency in a separate API PR and compare the resulting installer with the reviewed artifact. Never fetch mutable source during enrollment.
+
+The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
+
 ## Building desktop releases
 
-Use Go 1.25.12 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag. For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
+Use Go 1.25.12 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag in [downbad-agent releases](https://github.com/shady-labs/downbad-agent/releases). For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
 
 ## Linux one-command installation
 
@@ -87,7 +113,7 @@ Stop and remove the container with `docker rm -f overline-agent` when decommissi
 
 ## Native Linux
 
-With Go 1.25 or newer, run `go build -o overline-agent .`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
+With Go 1.25 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
 
 ## Reading the dashboard
 
