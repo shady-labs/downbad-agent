@@ -1,5 +1,9 @@
 # down bad agent handoff
 
+## GitHub Actions
+
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. The initial VERSION tracks the existing v1.1.1 release. Keep publication limited to trusted master after all tests. Use a manual dry run to check the workflow. If publication fails, inspect drafts and tags before retrying. Test a real release only when authorized. Check the current PR and master runs on GitHub. Branch protection remains unchanged.
+
 ## One-command releases
 
 Run `go run ./cmd/release-notes -release vX.Y.Z` on clean current master to test, build all six targets, render install.sh, generate checksums, create the draft, verify GitHub digests and publish the formatted page. Use `-dry-run` for a local rehearsal. Reserve `-publish` for manually verified existing drafts. See README for recovery. The command uses the current gh login and no Actions workflow.

@@ -1,5 +1,9 @@
 # down bad agent
 
+## Continuous integration
+
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native Go tests run on Linux, Windows and macOS. Linux also rehearses the six builds and release notes. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Existing installs and API and dashboard pins stay unchanged.
+
 Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/cockblock-api/releases) stay available.
 
 Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
@@ -68,15 +72,15 @@ The root Go package exports `installer.Linux()`. The [API](https://github.com/sh
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
-## Publish a release
+## Local release fallback
 
-From a clean checkout of the latest master, choose a new stable version and run this command from the repository root. **This publishes a public release.** The version here is an example.
+Use this only if Actions is unavailable. From clean current master, use the version in VERSION after checking that no publication is running and no tag or draft exists. **This publishes a public release.**
 
 ```sh
-go run ./cmd/release-notes -release v1.1.2
+go run ./cmd/release-notes -release "$(cat VERSION)"
 ```
 
-Use Go 1.26+, Git, a POSIX shell, a host toolchain supporting Go race tests and GitHub CLI signed in with release access. No Actions runner or extra secret is required.
+Use Go 1.26+, Git, a POSIX shell, a host toolchain supporting Go race tests and GitHub CLI signed in with release access. Local publication uses your existing GitHub CLI login.
 
 1. Check the source commit against GitHub master and reject existing tags.
 2. Verify modules, run vet and race tests, then cross-build unsigned macOS, Linux and Windows binaries for amd64 and arm64. Render and syntax-check the Linux installer.

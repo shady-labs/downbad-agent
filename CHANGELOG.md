@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Restore GitHub Actions checks on pull requests and master. Publish verified agent releases on a version bump or explicit manual run.
+
 - Build six binaries and the Linux installer, generate checksums and publish a verified GitHub release with one command.
 
 - Publish a GitHub draft with formatted notes and platform download links in one command.
