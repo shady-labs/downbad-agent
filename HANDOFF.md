@@ -1,5 +1,7 @@
 # down bad agent handoff
 
+Mac diagnosis — The login job could start without reporting because its PATH omitted /usr/sbin/netstat. System paths now come first. The clean Mac job requires real host counters and a received sample. Temporary log capture was removed.
+
 ## Native enrollment · v1.2.0
 
 The agent-release environment is restricted to master with lakgarg review. This version bump requests publication after hosted checks and a separate release decision. Verify all nine assets, signature, tag and clean module download before changing the interface pins. Keep the previously published assets intact. Restore prior download pins for rollback, never re-enroll existing machines.

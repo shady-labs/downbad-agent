@@ -179,14 +179,6 @@ func TestHostedMachine(t *testing.T) {
 	if err != nil || reports.Load() == 0 || !hostRunning() || !bytes.Contains(out, []byte("first report confirmed")) {
 		t.Logf("report attempts=%d running=%t", attempts.Load(), hostRunning())
 		if runtime.GOOS == "darwin" {
-			home, _ := os.UserHomeDir()
-			log, err := os.ReadFile(filepath.Join(home, "Library", "Application Support", "DownBadAgent", "fixture.log"))
-			t.Logf("startup log available=%t, bytes=%d", err == nil, len(log))
-			for _, msg := range []string{"agent running", "report request failed", "cannot read CPU counters", "CPU counters reset", "invalid down bad", "not implemented", "permission denied", "no such file", "not permitted", "host metrics unavailable", "report rejected", "panic:"} {
-				if bytes.Contains(log, []byte(msg)) {
-					t.Log("startup diagnostic", msg)
-				}
-			}
 			output, _ := exec.Command("/bin/launchctl", "print", fmt.Sprintf("gui/%d/dev.shadylabs.downbad", os.Getuid())).Output()
 			for _, line := range strings.Split(string(output), "\n") {
 				line = strings.TrimSpace(line)
