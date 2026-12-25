@@ -68,7 +68,7 @@ func claim(e enrollment) (config, error) {
 	req.Header.Set("Authorization", "Bearer "+e.Code)
 	resp, err := client.Do(req)
 	if err != nil {
-		return c, err
+		return c, errors.New("enrollment request failed. Check the connection and use a fresh install code")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 {

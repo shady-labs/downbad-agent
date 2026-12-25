@@ -1,7 +1,9 @@
 package installer
 
 import (
+	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,5 +32,28 @@ func TestLinuxInstaller(t *testing.T) {
 		if out, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%v: %s", err, out)
 		}
+	}
+}
+
+func TestLinuxBuilderMatchesModule(t *testing.T) {
+	mod, err := inputs.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	version := regexp.MustCompile("(?m)^go ([0-9]+[.][0-9]+)").FindSubmatch(mod)
+	if version == nil {
+		t.Fatal("missing module Go version")
+	}
+	root, err := os.ReadFile("Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	embedded, err := inputs.ReadFile("installers/linux/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, _, _ := strings.Cut(string(root), "\n")
+	if !strings.HasPrefix(source, "FROM golang:"+string(version[1])+"-alpine@sha256:") || !strings.HasPrefix(string(embedded), source+"\n") {
+		t.Fatal("both Linux builders must use the same pinned Go image matching go.mod")
 	}
 }

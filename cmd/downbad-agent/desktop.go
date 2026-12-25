@@ -5,7 +5,6 @@ package main
 import (
 	"context"
 	"errors"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -99,13 +98,13 @@ func desktopServices(ctx context.Context, dir string, docker bool) services {
 	return result
 }
 
-var client = &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+var client = reportingClient(12 * time.Second)
 
 func run(ctx context.Context, dir string, c config, logError func(error)) {
 	var previous reading
 	for ctx.Err() == nil {
 		started := time.Now()
-		next := started.Add(30 * time.Second)
+		next := started.Add(reportPeriod)
 		current, err := readCounters()
 		if err == nil {
 			if previous.at.IsZero() {

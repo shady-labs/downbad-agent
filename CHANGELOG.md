@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Test enrollment races and reporting isolation, keep transport diagnostics free of response details and document credential replacement.
+- Use the standard Intel macOS CI pool and retain Apple silicon builds. Match both Linux builders to the Go 1.26 module requirement with a pinned image digest.
+
 - Summarize sprint progress by epic and expand individual tasks on request or when they need attention.
 
 - Document [sprint delivery](AGENTS.md#sprint-delivery) with cross-repository epics, dependencies and verification before closing issues.
