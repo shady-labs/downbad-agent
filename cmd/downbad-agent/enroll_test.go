@@ -66,6 +66,7 @@ func TestDeviceEnrollment(t *testing.T) {
 			defer receiver.Close()
 			var output bytes.Buffer
 			installs := 0
+			opened := make(chan string, 2)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
 			s := setup{receiver.URL, &output, time.Millisecond, func(origin, code string) error {
@@ -80,11 +81,31 @@ func TestDeviceEnrollment(t *testing.T) {
 					return false
 				}
 				return true
+			}, func(link string) error {
+				opened <- link
+				return fmt.Errorf("private error %s", fixtureVerifier)
 			}}
 			if s.connect(ctx, "bad/name") == nil {
 				t.Fatal("invalid hostname accepted")
 			}
 			err := s.connect(ctx, "fixture")
+			if mode == "redirect" {
+				if len(opened) != 0 || output.Len() != 0 {
+					t.Fatal("invalid response opened browser")
+				}
+			} else {
+				select {
+				case link := <-opened:
+					if link != receiver.URL+"/app#developers?request="+fixtureID || len(opened) != 0 || !strings.Contains(output.String(), "VERIFICATION CODE    ABCDEF12") || !strings.Contains(output.String(), link) {
+						t.Fatal("unsafe launch or missing fallback")
+					}
+				case <-time.After(time.Second):
+					t.Fatal("missing browser request")
+				}
+				if mode == "success" && !strings.Contains(output.String(), "Browser unavailable") {
+					t.Fatal("no manual guidance")
+				}
+			}
 			if (err == nil) != (mode == "success") || strings.Contains(output.String(), fixtureVerifier) || strings.Contains(output.String(), fixtureTicket) {
 				t.Fatal("incorrect outcome or credential exposure")
 			}
@@ -99,6 +120,21 @@ func TestDeviceEnrollment(t *testing.T) {
 	}
 }
 
+func TestRedirectedEnrollment(t *testing.T) {
+	input, output, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer input.Close()
+	defer output.Close()
+	old := os.Stdin
+	os.Stdin = input
+	defer func() { os.Stdin = old }()
+	if err := enrollHost(); err == nil || !strings.Contains(err.Error(), "private interactive terminal") {
+		t.Fatal("redirected launch should stop before contacting the service")
+	}
+}
+
 // Only run on disposable GitHub runners. Never install a service in a contributor's session.
 func TestHostedMachine(t *testing.T) {
 	if os.Getenv("GITHUB_ACTIONS") != "true" || os.Getenv("DOWNBAD_CLEAN_HOST") != "github-hosted" {
@@ -107,9 +143,14 @@ func TestHostedMachine(t *testing.T) {
 	if err := preflightHost(); err != nil {
 		t.Fatal(err)
 	}
-	var claims, requests, reports, attempts atomic.Int32
+	var claims, requests, reports, attempts, visits, polls atomic.Int32
 	token := "ova_" + strings.Repeat("r", 43)
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" && r.URL.Path == "/app" && r.URL.RawQuery == "" {
+			visits.Add(1)
+			fmt.Fprint(w, "Disposable down bad browser launch check")
+			return
+		}
 		if r.Method != "POST" {
 			w.WriteHeader(405)
 			return
@@ -130,7 +171,11 @@ func TestHostedMachine(t *testing.T) {
 				return
 			}
 			reply := approval{State: "waiting"}
-			if claims.Load() == 0 {
+			// A fresh desktop can take longer than one poll to start its browser.
+			// Leave the server available for startup before simulating manual approval.
+			if claims.Load() == 0 && visits.Load() == 0 && polls.Add(1) <= 12 {
+				reply.State = "pending"
+			} else if claims.Load() == 0 {
 				reply = approval{State: "install", Install: fixtureTicket}
 			} else if reports.Load() > 0 {
 				reply.State = "reported"
@@ -193,6 +238,30 @@ func TestHostedMachine(t *testing.T) {
 		}
 		t.Fatalf("host install: %v claims=%d reports=%d %s", err, claims.Load(), reports.Load(), bytes.ReplaceAll(out, []byte("ABCDEF12"), []byte("[fixture]")))
 	}
+	if !bytes.Contains(out, []byte("VERIFICATION CODE    ABCDEF12")) || !bytes.Contains(out, []byte(receiver.URL+"/app#developers?request="+fixtureID)) {
+		t.Fatal("missing private terminal instructions")
+	}
+	t.Logf("default browser requests=%d", visits.Load())
+	if visits.Load() == 0 {
+		t.Logf("manual fallback requested=%t", bytes.Contains(out, []byte("Browser unavailable")))
+	}
+	if visits.Load() == 0 && runtime.GOOS == "darwin" {
+		// A new Mac can have a browser first-run dialog. Test the printed URL
+		// independently with a fresh Chrome profile in that case.
+		t.Log("no default page fetch, checking manual link in Chrome")
+		profile := t.TempDir()
+		app := "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+		manualCtx, stop := context.WithTimeout(ctx, 30*time.Second)
+		defer stop()
+		manual := exec.CommandContext(manualCtx, app, "--headless", "--no-first-run", "--user-data-dir="+profile, "--dump-dom", receiver.URL+"/app#developers?request="+fixtureID)
+		if err := manual.Run(); err != nil {
+			t.Fatal("manual browser check", err)
+		}
+	}
+	if visits.Load() == 0 {
+		t.Error("expected a browser request on the disposable desktop")
+	}
+	t.Logf("local browser page requests=%d, manual link available=true", visits.Load())
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {
 		t.Error("repeat enrollment was not blocked")
 	}

@@ -36,7 +36,41 @@ jobs:
       - name: Install and verify on the disposable host with loopback consent
         env:
           DOWNBAD_CLEAN_HOST: ${{ runner.environment }}
-        run: go test -v -count=1 -timeout 12m -run ^TestHostedMachine$ ./cmd/downbad-agent
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            # A minimal runner has no configured desktop browser. Use an isolated Chrome profile.
+            if [[ ! -x /usr/bin/xdg-open ]]; then
+              sudo apt-get update -qq
+              sudo apt-get install -y --no-install-recommends xdg-utils
+            fi
+            command -v google-chrome
+            unset SSH_TTY SSH_CONNECTION
+            export BROWSER="$RUNNER_TEMP/test-browser"
+            cat > "$BROWSER" <<'SCRIPT'
+          #!/bin/sh
+          echo invoked > "$RUNNER_TEMP/browser-launch"
+          exec google-chrome --headless --dump-dom --no-first-run --no-default-browser-check --user-data-dir="$RUNNER_TEMP/browser-profile" "$@" 2>"$RUNNER_TEMP/browser.log"
+          SCRIPT
+            chmod 700 "$BROWSER"
+            # xdg-open can prefer the MIME handler to BROWSER. Set both on the disposable runner.
+            export XDG_DATA_HOME="$RUNNER_TEMP/desktop-data"
+            export XDG_CONFIG_HOME="$RUNNER_TEMP/desktop-config"
+            mkdir -p "$XDG_DATA_HOME/applications" "$XDG_CONFIG_HOME"
+            cat > "$XDG_DATA_HOME/applications/fixture.desktop" <<DESKTOP
+          [Desktop Entry]
+          Type=Application
+          Name=Fixture
+          Exec=$BROWSER %u
+          MimeType=x-scheme-handler/http;
+          DESKTOP
+            xdg-mime default fixture.desktop x-scheme-handler/http
+            xdg-mime query default x-scheme-handler/http
+            trap 'if test -f "$RUNNER_TEMP/browser-launch"; then echo "Browser invoked"; fi; if test -f "$RUNNER_TEMP/browser.log"; then grep -oE "No usable sandbox|Missing X server|Failed to launch|FATAL|Permission denied" "$RUNNER_TEMP/browser.log" | head || true; fi' EXIT
+            xvfb-run -a go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+          else
+            go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+          fi
 
   package:
     outputs:

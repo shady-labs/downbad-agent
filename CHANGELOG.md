@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Request the default browser during interactive enrollment, retain a manual link for headless hosts and keep errors visible until Enter. Reject redirected enrollment before sending host data. Exercise Linux desktop launch with xdg-open and a fresh Chrome profile registered as the HTTP handler on the disposable runner. Distinguish automatic visits from manual link checks on clean Macs.
+
 - Add native browser enrollment for Windows, macOS and Linux. Retain the Docker reporter and existing manual installations.
 
 - Sign all six binaries and the Linux installer through a version-bound checksum manifest. Require release key provisioning before the next publication.
