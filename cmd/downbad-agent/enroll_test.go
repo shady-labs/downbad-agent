@@ -147,7 +147,7 @@ func TestHostedMachine(t *testing.T) {
 		t.Fatal(err)
 	}
 	var claims, requests, reports, attempts, visits, polls, port atomic.Int32
-	var proofOK, runningOK, manualStarted atomic.Bool
+	var proofOK, runningOK, manualStarted, refuse atomic.Bool
 	var challenge atomic.Value
 	profile := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
@@ -188,6 +188,10 @@ if (location.hash === "#request=%s") {
 			proofOK.Store(true)
 			w.WriteHeader(204)
 		case "/v1/authorization/start":
+			if refuse.Load() {
+				w.WriteHeader(409)
+				return
+			}
 			var body struct {
 				Client, Platform, Access, Name, Challenge string
 				Port                                      int32
@@ -271,6 +275,27 @@ if (location.hash === "#request=%s") {
 			return c
 		}
 		return exec.CommandContext(ctx, file, "enroll")
+	}
+	if runtime.GOOS == "windows" {
+		// Hosted Windows runs elevated. Use the documented minimized launch and
+		// a local refusal before retrying the same executable in the foreground.
+		refuse.Store(true)
+		logs := t.TempDir()
+		c := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", `$p=Start-Process -FilePath $env:FIXTURE_EXE -ArgumentList enroll -WindowStyle Minimized -Wait -PassThru; exit $p.ExitCode`)
+		c.Env = append(os.Environ(), "FIXTURE_EXE="+file, "TEMP="+logs, "TMP="+logs)
+		if c.Run() == nil || hostRunning() {
+			t.Fatal("refusal was ignored")
+		}
+		files, _ := filepath.Glob(filepath.Join(logs, "downbad-setup-*.txt"))
+		if len(files) != 1 {
+			t.Fatal("missing minimized setup summary")
+		}
+		contents, _ := os.ReadFile(files[0])
+		if !bytes.Contains(contents, []byte("Registration refused")) || bytes.Contains(contents, []byte(fixtureTicket)) {
+			t.Fatal("invalid diagnostic")
+		}
+		t.Log("minimized registration refusal surfaced safely, retrying")
+		refuse.Store(false)
 	}
 	out, err := launch().CombinedOutput()
 	if err != nil || reports.Load() == 0 || !hostRunning() || !bytes.Contains(out, []byte("first report confirmed")) {

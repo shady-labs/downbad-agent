@@ -51,10 +51,19 @@ install_overline() {
 set -eu
 cd "$HOME/.overline/services"
 tmp=$(mktemp ./snapshot.XXXXXX)
-trap 'rm -f "$tmp"' EXIT
-docker ps -a --format '{{.Names}}\t{{.State}}\t{{.Status}}' > "$tmp"
+diagnostic=$(mktemp ./error.XXXXXX)
+trap 'rm -f "$tmp" "$diagnostic"' EXIT
+if ! docker ps -a --format '{{.Names}}\t{{.State}}\t{{.Status}}' > "$tmp" 2>"$diagnostic"; then
+  issue=unavailable
+  if grep -qi 'permission denied' "$diagnostic"; then issue=permission; fi
+  printf '%s\n' "$issue" > "$tmp"
+  chmod 644 "$tmp"
+  mv "$tmp" docker.issue
+  exit 1
+fi
 chmod 644 "$tmp"
 mv "$tmp" docker
+rm -f docker.issue
 SNAPSHOT
     sh "$HOME/.overline/snapshot"
   fi
@@ -63,7 +72,7 @@ SNAPSHOT
   image=$(docker build -q -t overline-agent:local "$build")
   token=$(printf 'Authorization: Bearer %s\n' "$OVERLINE_CODE" |
     curl -qfsS --max-time 30 -X POST -H @- "$OVERLINE_URL/v1/agent/claim") || {
-      echo 'Could not claim this server. If the code expired or was used, remove the waiting server and add it again.' >&2
+      echo 'Claim not confirmed. Check Infrastructure and the local service. Only recover an expired unclaimed server after confirming its identity.' >&2
       exit 1
     }
   unset OVERLINE_CODE
@@ -73,7 +82,7 @@ SNAPSHOT
     --network host --read-only --cap-drop ALL --env OVERLINE_URL --env OVERLINE_TOKEN \
     --mount "type=bind,src=$config,dst=/overline,readonly" \
     -e OVERLINE_DISK_PATH=/disk --mount "type=bind,src=$disk,dst=/disk,readonly" "$image" || {
-      echo 'Install code consumed. Remove the waiting server and add it again before retrying.' >&2
+      echo 'Claim succeeded but Docker did not start. Check the existing container and Infrastructure. Do not enroll again.' >&2
       exit 1
     }
   if [ "${OVERLINE_DOCKER:-0}" = 1 ]; then

@@ -1,5 +1,13 @@
 # down bad agent handoff
 
+## Sprint 4.7 · v1.3.1 candidate
+
+[Agent reliability](https://github.com/shady-labs/downbad-agent/issues/28) covers bounded polling and confirmed unclaimed recovery. [Monitoring reliability](https://github.com/shady-labs/downbad-infra/issues/99) consumes the additive service quality fields in testdata. Deploy compatible ingestion and recovery first. CI must verify clean native installs and Windows minimized refusal followed by a successful retry. The original Windows failure remains unexplained. No local Windows desktop was used. Local Go 1.26 vet, race, six builds and two Windows test cross-compiles passed on macOS arm64 with loopback fixtures. Recheck current PR checks before merging.
+
+Master’s version change requests publication. Signing still requires environment review by lakgarg. Verify all nine assets before updating API and web pins. Roll back distribution to v1.3.0 without changing installed credentials. Do not silently reinstall, reclaim by hostname or replace an active reporter.
+
+## Historical release context
+
 The first v1.3.0 run was stopped before publication. Production redirects workspace sessions to overline-pilot.vercel.app. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
 
 ## Sprint 4.6 · v1.3.0

@@ -93,6 +93,12 @@ func desktopServices(ctx context.Context, dir string, docker bool) services {
 	result := collectServicesContext(ctx, dir, true)
 	if err != nil {
 		result.Docker = "stale"
+		result.DockerComplete = false
+		result.DockerIssue = collectionIssue(err)
+		var exit *exec.ExitError
+		if errors.As(err, &exit) && strings.Contains(strings.ToLower(string(exit.Stderr)), "permission denied") {
+			result.DockerIssue = "permission"
+		}
 		result.Containers = []containerStatus{}
 	}
 	return result
@@ -101,6 +107,7 @@ func desktopServices(ctx context.Context, dir string, docker bool) services {
 var client = reportingClient(12 * time.Second)
 
 func run(ctx context.Context, dir string, c config, logError func(error)) {
+	var reporter sender
 	var previous reading
 	for ctx.Err() == nil {
 		started := time.Now()
@@ -114,7 +121,7 @@ func run(ctx context.Context, dir string, c config, logError func(error)) {
 				s, err = measure(previous, current, dir)
 				if err == nil {
 					s.Services = desktopServices(ctx, dir, c.Docker)
-					err = report(ctx, client, c.Origin+"/v1/agent/report", c.Token, s)
+					err = reporter.send(ctx, client, c.Origin+"/v1/agent/report", c.Token, s)
 				}
 			}
 			previous = current
