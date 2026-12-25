@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -178,5 +179,23 @@ func TestBoundedTimeout(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Second)
 	if retryDelay(now.Add(12*time.Second).Format(http.TimeFormat), now) != 12*time.Second {
 		t.Fatal("date ignored")
+	}
+}
+
+func TestReportFixtureRoundTrip(t *testing.T) {
+	for _, variant := range []string{"empty", "partial", "legacy"} {
+		b, e := os.ReadFile("../../testdata/report-" + variant + ".json")
+		if e != nil {
+			t.Fatal(e)
+		}
+		var data sample
+		if e := json.Unmarshal(b, &data); e != nil {
+			t.Fatal(e)
+		}
+		raw, e := json.Marshal(data)
+		var want, got map[string]any
+		if e != nil || json.Unmarshal(raw, &got) != nil || json.Unmarshal(b, &want) != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("wire format changed for %s", variant)
+		}
 	}
 }

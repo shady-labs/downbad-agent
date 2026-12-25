@@ -51,7 +51,7 @@ type sender struct{ legacyUntil time.Time }
 
 func (r *sender) send(ctx context.Context, client *http.Client, endpoint, token string, s sample) error {
 	if time.Now().Before(r.legacyUntil) {
-		s.Services.quality = nil
+		s.Services.ObservationQuality = nil
 	}
 	err := report(ctx, client, endpoint, token, s)
 	if errors.Is(err, errLegacy) {
@@ -80,7 +80,7 @@ func report(ctx context.Context, client *http.Client, endpoint, token string, s 
 		return errors.New("report request failed. Check the connection to the dashboard")
 	}
 	defer res.Body.Close()
-	if res.StatusCode == http.StatusBadRequest && s.Services.quality != nil {
+	if res.StatusCode == http.StatusBadRequest && s.Services.ObservationQuality != nil {
 		var rejection struct{ Error string }
 		if json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&rejection) == nil && rejection.Error == "Unsupported report field." {
 			return errLegacy

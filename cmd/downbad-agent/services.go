@@ -32,7 +32,7 @@ type containerStatus struct {
 }
 
 // Absent on receivers predating observation quality. Unknown age is not zero.
-type quality struct {
+type ObservationQuality struct {
 	DockerAgeSeconds *int64 `json:"dockerAgeSeconds,omitempty"`
 	DockerComplete   bool   `json:"dockerComplete"`
 	DockerLimit      int    `json:"dockerLimit"`
@@ -41,7 +41,7 @@ type quality struct {
 	ChecksIssue      string `json:"checksIssue"`
 }
 type services struct {
-	*quality
+	*ObservationQuality
 	Checks     []serviceCheck    `json:"checks"`
 	Containers []containerStatus `json:"containers"`
 	Docker     string            `json:"docker"`
@@ -128,7 +128,7 @@ func collectServices(dir string) services {
 }
 
 func collectServicesContext(ctx context.Context, dir string, dockerSnapshot bool) services {
-	s := services{quality: &quality{DockerIssue: "none", DockerLimit: 50, ChecksIssue: "none"}, Checks: []serviceCheck{}, Containers: []containerStatus{}, Docker: "off", Config: "ok"}
+	s := services{ObservationQuality: &ObservationQuality{DockerIssue: "none", DockerLimit: 50, ChecksIssue: "none"}, Checks: []serviceCheck{}, Containers: []containerStatus{}, Docker: "off", Config: "ok"}
 	if f, err := os.Open(filepath.Join(dir, "checks")); err == nil {
 		defer f.Close()
 		seen := map[string]bool{}

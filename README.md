@@ -8,7 +8,7 @@ Existing installations keep their credentials. Browser approval polls retry tran
 
 Windows interactive failures display a foreground message for up to 30 seconds. A sanitized timestamp and fixed summary are saved as `%TEMP%\downbad-setup-*.txt` if writable. Check the newest entry locally. Do not share the console, link or private code.
 
-Docker snapshots report age in seconds when known, completeness, the 50-container limit and collection problems. A fresh empty snapshot differs from a missing, inaccessible or stale snapshot. Private checks report completeness separately. Targets remain local. See [sample reports](testdata). Older receivers explicitly rejecting the new fields get the legacy format starting with the next sample, with another capability check after ten minutes.
+Docker snapshots report age in seconds when known, completeness, the 50-container limit and collection problems. A fresh empty snapshot differs from a missing, inaccessible or stale snapshot. Private checks report completeness separately. Targets remain local. See [sample reports](testdata) for an older client, a complete empty inventory and incomplete observations. Older receivers explicitly rejecting the new fields get the legacy format starting with the next sample, with another capability check after ten minutes.
 
 ## Native browser enrollment
 
