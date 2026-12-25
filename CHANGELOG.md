@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build six binaries and the Linux installer, generate checksums and publish a verified GitHub release with one command.
+
 - Publish a GitHub draft with formatted notes and platform download links in one command.
 
 - Add a reusable GitHub release template with upgrade guidance, platform downloads and checksum instructions.

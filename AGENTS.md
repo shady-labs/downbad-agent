@@ -4,7 +4,7 @@ Keep clients in `cmd/downbad-agent`, the exported Linux bundle in the root insta
 
 Use Go 1.26+. Run the README checks and `sh scripts/build-desktop-agents.sh <fresh-directory>`. Build Linux amd64 and arm64 and compile the Windows tests for both architectures. For installer changes run the Linux package tests and a container report test with a disposable receiver. Record any missing native OS coverage. Verify the tagged archive with a clean module download before API adoption. Do not change published tags or replace legacy assets.
 
-Release formatting lives in `cmd/release-notes`. Preview changes without `-publish` and test partial assets and custom notes. Do not create a test release on the public repository.
+Release formatting lives in `cmd/release-notes`. Use `-dry-run` for full build rehearsals. Only use `-release` or `-publish` for explicitly authorized publications. Preview existing releases without flags and test partial assets and custom notes. Do not create a test release on the public repository.
 
 Follow the version and compatibility instructions in README.md and HISTORY.md.
 

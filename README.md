@@ -45,7 +45,7 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 
 ```text
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
-cmd/release-notes/       Format GitHub release descriptions
+cmd/release-notes/       Build, verify and publish agent releases
 cmd/installer/           Print the complete dashboard Linux installer
 installer.go             Embed the allowlisted Linux source at Go build time
 installers/linux/        Shell template and Dockerfile for the one-line install
@@ -70,19 +70,26 @@ The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the 
 
 ## Publish a release
 
-Use Go 1.26 and your authenticated GitHub CLI from the repository root. Create a GitHub **draft** with the intended tag and target commit. Attach the tested downloads and SHA256SUMS before saving. Write upgrade, signing and test guidance in the description. Leave it empty for GitHub-generated changes. Custom titles are preserved.
-
-Replace the example version with your draft tag and publish with one command.
+From a clean checkout of the latest master, choose a new stable version and run this command from the repository root. **This publishes a public release.** The version here is an example.
 
 ```sh
-go run ./cmd/release-notes -publish v1.2.0
+go run ./cmd/release-notes -release v1.1.2
 ```
 
-Omit `-publish` to preview. For example, `go run ./cmd/release-notes v1.1.1` renders the historical release without changing it.
+Use Go 1.26+, Git, a POSIX shell, a host toolchain supporting Go race tests and GitHub CLI signed in with release access. No Actions runner or extra secret is required.
 
-The command uses the [template](.github/RELEASE_TEMPLATE.md) and the uploaded filenames to build the table and checksum examples. It requires the checksum file and a download, checks for unfinished uploads and re-reads the draft before sending the notes and publication flag together. Verify asset hashes yourself before publishing. Existing public releases are never edited.
+1. Check the source commit against GitHub master and reject existing tags.
+2. Verify modules, run vet and race tests, then cross-build unsigned macOS, Linux and Windows binaries for amd64 and arm64. Render and syntax-check the Linux installer.
+3. Generate SHA256SUMS for the seven files. Create a draft targeting that commit and upload all eight files.
+4. Render GitHub-generated changes and the platform links with the [template](.github/RELEASE_TEMPLATE.md). Check GitHub’s SHA-256 digests against every local file, including the manifest. Recheck the source and tag before publishing.
 
-Use the command instead of clicking **Publish release** on GitHub. Direct publication bypasses formatting. No GitHub Actions runner or extra secret is required.
+For a local rehearsal use `go run ./cmd/release-notes -dry-run v1.1.2`. It runs the checks and builds, prints a preview with placeholder changes and removes temporary files. It does not create a draft or tag.
+
+If publication fails, inspect [releases and drafts](https://github.com/shady-labs/downbad-agent/releases) before retrying. Never overwrite published assets. Check the target and all hashes before recovering a partial draft. The full command refuses to replace an existing draft. After a successful release, adopt the new version separately in the API and web repositories.
+
+### Existing or custom drafts
+
+For partial releases or custom guidance, save a draft with the files and checksums already attached. Preview with `go run ./cmd/release-notes vX.Y.Z` and publish with `go run ./cmd/release-notes -publish vX.Y.Z`. This mode keeps author notes and titles. Verify the files manually since it does not build or compare local artifacts. Direct publication in the GitHub UI bypasses formatting.
 
 ## Building desktop releases
 
