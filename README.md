@@ -1,5 +1,7 @@
 # down bad agent
 
+**Signing boundary** — Before bumping VERSION, restrict the GitHub `agent-release` environment to protected master releases with a required reviewer. Scope the signing secret and matching public verification variable to that environment only. Never use a repository-wide signing secret. No production signing material is configured by this change.
+
 ## Working on a sprint
 
 Ask your agent for the sprint goal and epic summaries. Ask for a breakdown of any epic when you need its tasks. See [team updates](AGENTS.md#team-updates).
@@ -71,6 +73,8 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 ## Source map and release boundary
 
 ```text
+cmd/agentctl/            Offline host plans, signed updates and rollback
+internal/agentrelease/   Version-bound release manifest verification
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
 cmd/release-notes/       Build, verify and publish agent releases
 cmd/installer/           Print the complete dashboard Linux installer
@@ -95,6 +99,33 @@ The root Go package exports `installer.Linux()`. The [API](https://github.com/sh
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
+## Verified agent updates
+
+**Release prerequisite** — Before the next authorized version bump, the release maintainer must provision a dedicated Ed25519 key pair in the release workflow. The GitHub Actions secret `AGENT_SIGNING_SEED` holds a base64-encoded random 32-byte seed. Environment variable `AGENT_VERIFY_KEY` holds the matching raw 32-byte public key in standard base64. Distribute that public key independently to host operators. Keep the seed out of workstations, scripts, source control and PRs. Missing or mismatched settings stop publication before draft creation. Dry runs use a disposable key. Existing v1.1.1 files remain unsigned. A manifest signature is separate from Apple or Microsoft code signing.
+
+A full release adds `SHA256SUMS.sig`, a base64 Ed25519 signature over the UTF-8 prefix `downbad-agent\n<TAG>\n` followed by the exact SHA256SUMS bytes. This binds all six binaries and install.sh to an explicit version. Build the offline maintenance tool from a trusted checkout with `go build -o agentctl ./cmd/agentctl` (use `agentctl.exe` on Windows). Keep it outside the installed service folder. No automatic update runs on a host.
+
+1. Pin a signed version, obtain the trusted public key through a separate channel and stage the nine matching files in a private directory. Run `./agentctl verify -from "$STAGE" -key "$PUBLIC_KEY" -version "$TAG"`. Stop on any mismatch. Never run install.sh again to upgrade an enrolled host.
+2. For a native installation stop the one supervisor, then confirm it is stopped. On Windows use elevated PowerShell and `Stop-Service DownBadAgent`. On macOS use the signed-in account and `launchctl bootout "gui/$(id -u)/dev.shadylabs.downbad"`. On Linux stop your existing service unit. Use the protected installation directory containing downbad-agent.exe, downbad-agent or overline-agent respectively. Keep Windows' service ACL intact. On Unix run as the file owner.
+3. Run `./agentctl update -dir "$INSTALL" -from "$STAGE" -key "$PUBLIC_KEY" -version "$TAG" -stopped`. This verifies the selected native executable again, saves the current binary with a checksum and replaces it using a staged file in the same directory. The stop flag is your confirmation. The tool never manages services or enrollment.
+4. Restart the same service with `Start-Service DownBadAgent`, `launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/dev.shadylabs.downbad.plist"` or your Linux service manager. Confirm two fresh readings with only one reporter. If the update fails, stop it, run `./agentctl rollback -dir "$INSTALL" -stopped` and restart the same service. A stale `.agentctl.lock` after interruption requires confirming no maintenance process is active before removing that lock. Protect the adjacent .previous file as carefully as the executable.
+
+Docker installations use an immutable image. Verify the bundle before building an image. Keep the original stopped container for rollback and preserve its environment, mounts and identity using your deployment manager. Start only one reporter. The binary swap command applies to native installs.
+
+## Apply an approved host plan
+
+The CLI exports a version 1 JSON plan from a version 2 downbad.yaml. Transfer only the reviewed plan to its enrolled host. Check that the server ID matches the host in Infrastructure. The host operator creates a private `bindings.json` beside the existing checks file, accessible only to the operator (Unix mode 0600 or the protected Windows service directory). This file is the local authority for the server ID, target mapping and permission to use existing Docker inventory. Use unique, opaque aliases safe to show on the dashboard. Never transfer this file to the CLI workstation, an assistant or GitHub.
+
+```json
+{"server":"one","targets":{"cache":"tcp://127.0.0.1:3333"},"docker":false}
+```
+
+From a trusted build run `./agentctl apply -dir "$SERVICES" -plan downbad-host-one-1.json`. For native clients use the existing checks directory. For Linux Docker add `-docker-mount` and use `$HOME/.overline/services` under a private parent (0700). This explicitly permits UID 65534 to read the checks file. The installer and reporting process require no changes. Live reporters pick up changes on the next sample.
+
+- Up to eight unique checks including existing rows. TCP, HTTP and HTTPS must match approved private or loopback targets. The plan cannot supply a URL. Only the alias, protocol, outcome, latency and HTTP status appear for each check.
+- Docker requires separate opt-in, Linux or macOS and a valid local snapshot no older than 150 seconds. It preserves existing Docker inventory reporting. A plan cannot enable socket access.
+- Review the local mapping before applying. Existing aliases named in the plan are updated. Other rows remain intact. Unapproved entries, duplicate names and stale revisions fail before replacing checks. An identical revision is safe to repeat. Keep the revision comment at the top of checks. To roll back, restore the previous local mappings and export the desired plan with a higher revision. Explicitly remove any unwanted new rows locally. Never restore an old reporting credential.
+
 ## Local release fallback
 
 Use this only if Actions is unavailable. From clean current master, use the version in VERSION after checking that no publication is running and no tag or draft exists. **This publishes a public release.**
@@ -107,7 +138,7 @@ Use Go 1.26+, Git, a POSIX shell, a host toolchain supporting Go race tests and 
 
 1. Check the source commit against GitHub master and reject existing tags.
 2. Verify modules, run vet and race tests, then cross-build unsigned macOS, Linux and Windows binaries for amd64 and arm64. Render and syntax-check the Linux installer.
-3. Generate SHA256SUMS for the seven files. Create a draft targeting that commit and upload all eight files.
+3. Generate SHA256SUMS for the seven files. Sign the versioned manifest with the protected release key and upload all nine files to a draft targeting that commit.
 4. Render GitHub-generated changes and the platform links with the [template](.github/RELEASE_TEMPLATE.md). Check GitHub’s SHA-256 digests against every local file, including the manifest. Recheck the source and tag before publishing.
 
 For a local rehearsal use `go run ./cmd/release-notes -dry-run v1.1.2`. It runs the checks and builds, prints a preview with placeholder changes and removes temporary files. It does not create a draft or tag.
@@ -116,11 +147,11 @@ If publication fails, inspect [releases and drafts](https://github.com/shady-lab
 
 ### Existing or custom drafts
 
-For partial releases or custom guidance, save a draft with the files and checksums already attached. Preview with `go run ./cmd/release-notes vX.Y.Z` and publish with `go run ./cmd/release-notes -publish vX.Y.Z`. This mode keeps author notes and titles. Verify the files manually since it does not build or compare local artifacts. Direct publication in the GitHub UI bypasses formatting.
+For custom guidance, recover only a complete signed draft with all nine assets. Preview with `go run ./cmd/release-notes vX.Y.Z` and publish with `go run ./cmd/release-notes -publish vX.Y.Z`. This mode keeps author notes and titles. Supply the independently trusted AGENT_VERIFY_KEY. The command verifies the uploaded signature, version and GitHub digests. Verify the source commit separately before recovery. Direct publication in the GitHub UI bypasses formatting.
 
 ## Building desktop releases
 
-Use Go 1.26 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag in [downbad-agent releases](https://github.com/shady-labs/downbad-agent/releases). For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
+Use Go 1.26 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Use these local builds for testing. Publish only complete signed bundles with the full release workflow. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
 
 ## Linux one-command installation
 

@@ -33,9 +33,9 @@ type release struct {
 type row struct{ Platform, Anchor, Intel, ARM string }
 type example struct{ Label, Shell, Command string }
 type page struct {
-	Changes, Readme, Installer, Sums string
-	Rows                             []row
-	Examples                         []example
+	Changes, Readme, Installer, Sums, Signature string
+	Rows                                        []row
+	Examples                                    []example
 }
 
 func render(t *template.Template, r release) (string, error) {
@@ -47,7 +47,7 @@ func render(t *template.Template, r release) (string, error) {
 			files[a.Name] = base + "/releases/download/" + tag + "/" + url.PathEscape(a.Name)
 		}
 	}
-	p := page{Changes: r.Body, Readme: base + "/blob/" + tag + "/README.md", Installer: files["install.sh"], Sums: files["SHA256SUMS"]}
+	p := page{Changes: r.Body, Readme: base + "/blob/" + tag + "/README.md", Installer: files["install.sh"], Sums: files["SHA256SUMS"], Signature: files["SHA256SUMS.sig"]}
 	for _, platform := range []struct{ os, name, anchor, x64, arm, ext, shell, cmd string }{
 		{"darwin", "macOS", "macos-login-agent", "Intel Mac", "Apple silicon", "", "sh", "shasum -a 256 "},
 		{"windows", "Windows", "windows-service", "Windows x64", "Windows ARM64", ".exe", "powershell", "Get-FileHash .\\%s -Algorithm SHA256"},
@@ -128,6 +128,9 @@ func formatRelease(id int64, tag string, publish bool, t *template.Template, cal
 			if a.Name == "install.sh" || strings.HasPrefix(a.Name, "downbad-agent-") {
 				download = true
 			}
+		}
+		if verify == nil {
+			return errors.New("signature verification required before publication")
 		}
 		if !sums || !download {
 			return errors.New("attach the agent downloads and SHA256SUMS to the draft first")
@@ -214,7 +217,7 @@ func execute() error {
 	if err != nil {
 		return err
 	}
-	return formatRelease(id, tag, *publish, t, github, nil)
+	return formatRelease(id, tag, *publish, t, github, verifyDraft)
 }
 
 func lookupID(tag string) (int64, error) {

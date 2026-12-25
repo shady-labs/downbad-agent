@@ -70,6 +70,7 @@ jobs:
       needs.package.outputs.publish == 'true'
     permissions:
       contents: write
+    environment: agent-release
     concurrency: downbad-agent-publication
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,4 +86,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.package.outputs.version }}
+          AGENT_SIGNING_SEED: ${{ secrets.AGENT_SIGNING_SEED }}
+          AGENT_VERIFY_KEY: ${{ vars.AGENT_VERIFY_KEY }}
         run: go run ./cmd/release-notes -release "$VERSION"

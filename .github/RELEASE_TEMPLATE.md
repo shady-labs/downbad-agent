@@ -19,6 +19,7 @@ The dashboard may install a different version. {{if or .Rows .Installer}}For thi
 | [{{.Platform}}]({{$.Readme}}#{{.Anchor}}) | {{.Intel}} | {{.ARM}} |
 {{end}}{{end}}
 {{if .Installer}}[Linux Docker installer]({{.Installer}}){{end}}
+{{if .Signature}}[Ed25519 signature]({{.Signature}}) · [Verify the release with your trusted public key]({{.Readme}}#verified-agent-updates) before using the files.{{end}}
 {{if .Sums}}
 [SHA-256 checksums]({{.Sums}}) · Compare the hash of your download with its entry in **SHA256SUMS** before running it.
 {{if .Examples}}
