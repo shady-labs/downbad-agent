@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 	"text/template"
@@ -13,7 +14,7 @@ func notes(t *testing.T) *template.Template {
 }
 
 func TestPartialRelease(t *testing.T) {
-	r := release{Tag: "v2.0.0", Body: "## Changes\n\nKeep {{.Tag}} and $(text) verbatim.", Assets: []asset{{"downbad-agent-windows-arm64.exe", "uploaded", 1}, {"downbad-agent-darwin-arm64", "starter", 2}, {"SHA256SUMS", "uploaded", 1}}}
+	r := release{Tag: "v2.0.0", Body: "## Changes\n\nKeep {{.Tag}} and $(text) verbatim.", Assets: []asset{{"downbad-agent-windows-arm64.exe", "uploaded", "", 1}, {"downbad-agent-darwin-arm64", "starter", "", 2}, {"SHA256SUMS", "uploaded", "", 1}}}
 	body, err := render(notes(t), r)
 	if err != nil {
 		t.Fatal(err)
@@ -36,9 +37,9 @@ func TestPartialRelease(t *testing.T) {
 }
 
 func TestPublish(t *testing.T) {
-	for _, name := range []string{"custom", "generated", "already live", "missing checksums", "upload in progress", "changed", "wrong tag", "preview"} {
+	for _, name := range []string{"custom", "generated", "already live", "missing checksums", "upload in progress", "changed", "wrong tag", "unverified", "preview"} {
 		t.Run(name, func(t *testing.T) {
-			r := release{Draft: true, Tag: "v2", Target: "master", Body: "Keep this", Name: "Custom", Assets: []asset{{"downbad-agent-darwin-arm64", "uploaded", 1}, {"SHA256SUMS", "uploaded", 2}}}
+			r := release{Draft: true, Tag: "v2", Target: "master", Body: "Keep this", Name: "Custom", Assets: []asset{{"downbad-agent-darwin-arm64", "uploaded", "", 1}, {"SHA256SUMS", "uploaded", "", 2}}}
 			switch name {
 			case "generated":
 				r.Name = "v2"
@@ -53,7 +54,7 @@ func TestPublish(t *testing.T) {
 				r.Tag = "v3"
 			}
 			reads, writes := 0, 0
-			err := run(42, "v2", name != "preview", notes(t), func(method, path string, input, out any) error {
+			err := formatRelease(42, "v2", name != "preview", notes(t), func(method, path string, input, out any) error {
 				if method != "POST" && path != api+"/42" {
 					t.Fatal(path)
 				}
@@ -85,6 +86,11 @@ func TestPublish(t *testing.T) {
 					*out.(*release) = release{Tag: "v2", Body: body}
 				default:
 					t.Fatal(method)
+				}
+				return nil
+			}, func(r release) error {
+				if name == "unverified" {
+					return os.ErrInvalid
 				}
 				return nil
 			})

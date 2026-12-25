@@ -20,8 +20,8 @@ const api = "repos/" + repo + "/releases"
 const marker = "<!-- downbad-agent:release-notes:v1 -->"
 
 type asset struct {
-	Name, State string
-	ID          int64
+	Name, State, Digest string
+	ID                  int64
 }
 type release struct {
 	Tag               string `json:"tag_name"`
@@ -80,7 +80,7 @@ func render(t *template.Template, r release) (string, error) {
 	return strings.TrimSpace(b.String()) + "\n\n" + marker, nil
 }
 
-// Only fixed API paths and numeric release IDs enter the command line.
+// Pass request bodies as JSON on stdin, including release text.
 func github(method, path string, input, output any) error {
 	cmd := exec.Command("gh", "api", "--method", method, path)
 	if input != nil {
@@ -101,7 +101,7 @@ func github(method, path string, input, output any) error {
 
 type request func(string, string, any, any) error
 
-func run(id int64, tag string, publish bool, t *template.Template, call request) error {
+func formatRelease(id int64, tag string, publish bool, t *template.Template, call request, verify func(release) error) error {
 	if id <= 0 {
 		return errors.New("supply a positive release ID")
 	}
@@ -178,6 +178,11 @@ func run(id int64, tag string, publish bool, t *template.Template, call request)
 	if !reflect.DeepEqual(current, original) {
 		return errors.New("draft changed during formatting, review it before retrying")
 	}
+	if verify != nil {
+		if err := verify(current); err != nil {
+			return err
+		}
+	}
 	var updated release
 	if err := call("PATCH", path, patch, &updated); err != nil {
 		return err
@@ -190,28 +195,42 @@ func run(id int64, tag string, publish bool, t *template.Template, call request)
 }
 
 func execute() error {
+	full := flag.Bool("release", false, "build and publish a new stable version")
+	dry := flag.Bool("dry-run", false, "build and preview locally without GitHub")
 	publish := flag.Bool("publish", false, "format and publish the specified GitHub draft")
 	flag.Parse()
-	if flag.NArg() != 1 || !strings.HasPrefix(flag.Arg(0), "v") {
-		return errors.New("usage: go run ./cmd/release-notes [-publish] vX.Y.Z")
+	if (*publish && *full) || (*dry && (*publish || *full)) || flag.NArg() != 1 || !strings.HasPrefix(flag.Arg(0), "v") {
+		return errors.New("usage: go run ./cmd/release-notes [-dry-run|-release|-publish] vX.Y.Z")
 	}
 	tag := flag.Arg(0)
 	t, err := template.ParseFiles(".github/RELEASE_TEMPLATE.md")
 	if err != nil {
 		return err
 	}
+	if *full || *dry {
+		return fullRelease(tag, *dry, t)
+	}
+	id, err := lookupID(tag)
+	if err != nil {
+		return err
+	}
+	return formatRelease(id, tag, *publish, t, github, nil)
+}
+
+func lookupID(tag string) (int64, error) {
 	cmd := exec.Command("gh", "release", "view", tag, "--repo", repo, "--json", "databaseId")
 	cmd.Stderr = os.Stderr
 	data, err := cmd.Output()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var lookup struct{ DatabaseID int64 }
 	if err = json.Unmarshal(data, &lookup); err != nil {
-		return err
+		return 0, err
 	}
-	return run(lookup.DatabaseID, tag, *publish, t, github)
+	return lookup.DatabaseID, nil
 }
+
 func main() {
 	if err := execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)

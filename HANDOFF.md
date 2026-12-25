@@ -1,10 +1,10 @@
 # down bad agent handoff
 
-## Release notes
+## One-command releases
 
-Save a GitHub draft and publish it using `go run ./cmd/release-notes -publish vX.Y.Z` from master. See README for asset requirements. Run without -publish for preview. The template is rendered by Go. The GitHub UI does not apply it automatically. The previous Actions preview was blocked by the organization billing lock, so this branch removes that workflow.
+Run `go run ./cmd/release-notes -release vX.Y.Z` on clean current master to test, build all six targets, render install.sh, generate checksums, create the draft, verify GitHub digests and publish the formatted page. Use `-dry-run` for a local rehearsal. Reserve `-publish` for manually verified existing drafts. See README for recovery. The command uses the current gh login and no Actions workflow.
 
-The local v1.1.1 preview matched all eight URLs. Simulated API tests cover custom and generated notes, publishing a draft in one update, partial assets, incomplete uploads, concurrent edits and rejection of published releases. The Go suite, vet, installer syntax, Windows test compilation and six target builds passed locally. No public test release was created. Confirm the first real draft publication and links when cutting the next version.
+Verified vet, race tests, six executable formats, both Windows test compilations, installer syntax, all seven manifest entries and eight download links. An isolated simulated GitHub CLI exercised the full publish command. No public test release or native Windows service test ran. Verify the first real publication and clean module download before pinning it in the API. The desktop UI pins stay independent.
 
 ## History import
 
