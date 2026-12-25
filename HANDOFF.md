@@ -1,5 +1,17 @@
 # down bad agent handoff
 
+## Sprint handoff
+
+Go vet, race tests, four desktop builds, two Linux builds and Windows test compilation passed. Native suites run in CI. VERSION is unchanged. Check the current PR and master runs for final results.
+
+[Sprint epics](https://github.com/orgs/shady-labs/projects/1/views/1) · [All issues](https://github.com/orgs/shady-labs/projects/1/views/2) · [Delivery procedure](AGENTS.md#sprint-delivery)
+
+The roadmap groups existing issues under cross-repository epics. The two performance epics belong to Sprint 5.5. Start with [Sprint 4.4](https://github.com/orgs/shady-labs/projects/1/views/3) for hardening and [Sprint 4.5](https://github.com/orgs/shady-labs/projects/1/views/4) for onboarding. The independent release decision in shady-labs/downbad-infra#25 gates browser authorization. Check live blockers before starting.
+
+At each handoff record the sprint, epics, active PRs and owners, verified revisions, checks run or skipped, remaining dependencies and the next safe release step. This change only documents coordination. No sprint features or releases are included.
+
+Test old and new client compatibility with the API and rehearse rollback without re-enrollment. Keep VERSION unchanged unless a release is explicitly authorized. Verify all six artifacts and checksums before downstream projects adopt a new pin.
+
 ## GitHub Actions
 
 [GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. The initial VERSION tracks the existing v1.1.1 release. Keep publication limited to trusted master after all tests. Use a manual dry run to check the workflow. If publication fails, inspect drafts and tags before retrying. Test a real release only when authorized. Check the current PR and master runs on GitHub. Branch protection remains unchanged.
