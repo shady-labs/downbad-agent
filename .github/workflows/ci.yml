@@ -36,7 +36,13 @@ jobs:
       - name: Install and verify on the disposable host with loopback consent
         env:
           DOWNBAD_CLEAN_HOST: ${{ runner.environment }}
-        run: go test -v -count=1 -timeout 12m -run ^TestHostedMachine$ ./cmd/downbad-agent
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            BROWSER=google-chrome xvfb-run -a go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+          else
+            go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+          fi
 
   package:
     outputs:

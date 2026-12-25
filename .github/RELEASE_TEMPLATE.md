@@ -7,7 +7,7 @@
 
 ## Connect a server
 
-{{if and .Signature (eq (len .Rows) 3)}}For a new machine, use [Set up with AI](https://cockblock.vercel.app/#ai) or download and verify the executable for your OS and CPU below. Run it with the **enroll** argument in a private terminal. Open the link, select your workspace and enter the terminal code. Wait for confirmation of the first report.
+{{if and .Signature (eq (len .Rows) 3)}}For a new machine, use [Set up with AI](https://cockblock.vercel.app/#ai) or download and verify the executable for your OS and CPU below. Run it with the **enroll** argument in a private terminal. The agent requests your default browser. On a headless host or if no tab opens, open the displayed link on a trusted device. Select your workspace and enter the private terminal code within five minutes. On failure read the message before pressing Enter. Wait for confirmation of the first report.
 
 Windows needs Administrator permission and runs the executable directly. No PowerShell script is required. On macOS use the signed-in account. Linux uses local Docker and curl. The release manifest is signed by the project. The binaries do not carry Microsoft or Apple signatures.
 
