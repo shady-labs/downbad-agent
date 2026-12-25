@@ -23,7 +23,10 @@ func TestDesktopProofBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer d.close()
-	const origin = "https://cockblock.vercel.app"
+	origin := approvalOrigin(enrollmentOrigin)
+	if origin != "https://overline-pilot.vercel.app" || approvalOrigin("http://127.0.0.1:8000") != "http://127.0.0.1:8000" {
+		t.Fatal("approval must start on the dashboard session origin")
+	}
 	handler := d.handler(origin, fixtureID)
 	next := func() *http.Request {
 		r := httptest.NewRequest("POST", "/connect/"+fixtureID, nil)
@@ -46,6 +49,7 @@ func TestDesktopProofBoundary(t *testing.T) {
 	for name, mutate := range map[string]func(*http.Request){
 		"host":          func(r *http.Request) { r.Host = "localhost" },
 		"origin":        func(r *http.Request) { r.Header.Add("Origin", "null") },
+		"api origin":    func(r *http.Request) { r.Header.Set("Origin", "https://cockblock.vercel.app") },
 		"suffix":        func(r *http.Request) { r.Header.Set("Origin", origin+".example") },
 		"header":        func(r *http.Request) { r.Header.Del("X-Downbad-Connect") },
 		"method":        func(r *http.Request) { r.Method = "GET" },

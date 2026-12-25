@@ -1,5 +1,7 @@
 # down bad agent handoff
 
+The first v1.3.0 run was stopped before publication. Production redirects workspace sessions to overline-pilot.vercel.app. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
+
 ## Sprint 4.6 · v1.3.0
 
 Deploy the API and interface before promoting the new agent. The browser opens /connect with a request ID fragment. A desktop start offers an ephemeral IPv4 loopback port and SHA-256 challenge. Only an explicit desktop response enables proof retrieval. The proof binds a browser to a pending request and never replaces signed-in workspace approval. Use the verifier for polling and send running after checking the local service. An install error reports failed. Check for a real first sample before claiming success.

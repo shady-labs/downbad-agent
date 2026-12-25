@@ -2,6 +2,8 @@
 
 ## v1.3.0
 
+- Open the passkey sign-in host directly for local desktop verification.
+
 - Connect a desktop through the default browser without copying a code. Confirm the machine and workspace before installation. Existing installations keep running.
 - Check the running service and first report separately. Keep fallback codes private on SSH and headless machines.
 

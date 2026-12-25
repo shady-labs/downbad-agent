@@ -1,5 +1,7 @@
 # down bad agent
 
+Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
+
 ## Native browser enrollment
 
 **Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Developers.
