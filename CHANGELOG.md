@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Summarize sprint progress by epic and expand individual tasks on request or when they need attention.
+
 - Document [sprint delivery](AGENTS.md#sprint-delivery) with cross-repository epics, dependencies and verification before closing issues.
 
 - Restore GitHub Actions checks on pull requests and master. Publish verified agent releases on a version bump or explicit manual run.
