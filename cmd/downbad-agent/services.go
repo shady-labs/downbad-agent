@@ -30,13 +30,25 @@ type containerStatus struct {
 	State  string `json:"state"`
 	Health string `json:"health"`
 }
+
+// Absent on receivers predating observation quality. Unknown age is not zero.
+type ObservationQuality struct {
+	DockerAgeSeconds *int64 `json:"dockerAgeSeconds,omitempty"`
+	DockerComplete   bool   `json:"dockerComplete"`
+	DockerLimit      int    `json:"dockerLimit"`
+	DockerIssue      string `json:"dockerIssue"`
+	ChecksComplete   bool   `json:"checksComplete"`
+	ChecksIssue      string `json:"checksIssue"`
+}
 type services struct {
+	*ObservationQuality
 	Checks     []serviceCheck    `json:"checks"`
 	Containers []containerStatus `json:"containers"`
 	Docker     string            `json:"docker"`
 	Config     string            `json:"config"`
 }
 
+var containerName = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 var label = regexp.MustCompile("^[A-Za-z0-9_.-]{1,48}$")
 
 // Targets only come from the local file. No DNS, proxy, credentials or redirects.
@@ -116,7 +128,7 @@ func collectServices(dir string) services {
 }
 
 func collectServicesContext(ctx context.Context, dir string, dockerSnapshot bool) services {
-	s := services{Checks: []serviceCheck{}, Containers: []containerStatus{}, Docker: "off", Config: "ok"}
+	s := services{ObservationQuality: &ObservationQuality{DockerIssue: "none", DockerLimit: 50, ChecksIssue: "none"}, Checks: []serviceCheck{}, Containers: []containerStatus{}, Docker: "off", Config: "ok"}
 	if f, err := os.Open(filepath.Join(dir, "checks")); err == nil {
 		defer f.Close()
 		seen := map[string]bool{}
@@ -127,7 +139,15 @@ func collectServicesContext(ctx context.Context, dir string, dockerSnapshot bool
 				continue
 			}
 			c, err := parseCheck(line)
-			if err != nil || seen[c.Name] || len(s.Checks) >= 8 {
+			if err != nil || seen[c.Name] {
+				s.ChecksIssue = "invalid"
+				s.Config = "invalid"
+				continue
+			}
+			if len(s.Checks) >= 8 {
+				if s.ChecksIssue == "none" {
+					s.ChecksIssue = "limited"
+				}
 				s.Config = "invalid"
 				continue
 			}
@@ -135,10 +155,12 @@ func collectServicesContext(ctx context.Context, dir string, dockerSnapshot bool
 			s.Checks = append(s.Checks, c)
 		}
 		if scanner.Err() != nil {
+			s.ChecksIssue = "invalid"
 			s.Config = "invalid"
 		}
 	} else if !os.IsNotExist(err) {
 		s.Config = "invalid"
+		s.ChecksIssue = collectionIssue(err)
 	}
 	var wg sync.WaitGroup
 	for i := range s.Checks {
@@ -147,9 +169,30 @@ func collectServicesContext(ctx context.Context, dir string, dockerSnapshot bool
 	}
 	if dockerSnapshot {
 		readDockerSnapshot(dir, &s)
+		if reason, err := os.ReadFile(filepath.Join(dir, "docker.issue")); err == nil || !os.IsNotExist(err) {
+			s.DockerComplete = false
+			s.Docker = "invalid"
+			s.DockerIssue = "unavailable"
+			if string(reason) == "permission\n" {
+				s.DockerIssue = "permission"
+			}
+		}
 	}
 	wg.Wait()
+	if ctx.Err() != nil {
+		s.Checks = []serviceCheck{}
+		s.Config = "invalid"
+		s.ChecksIssue = "unavailable"
+	}
+	s.ChecksComplete = s.Config == "ok"
 	return s
+}
+
+func collectionIssue(err error) string {
+	if os.IsPermission(err) {
+		return "permission"
+	}
+	return "unavailable"
 }
 
 func readDockerSnapshot(dir string, s *services) {
@@ -157,17 +200,30 @@ func readDockerSnapshot(dir string, s *services) {
 		defer f.Close()
 		s.Docker = "ok"
 		info, err := f.Stat()
-		if err != nil || time.Since(info.ModTime()) > 150*time.Second {
+		if err != nil {
+			s.Docker = "invalid"
+			s.DockerIssue = collectionIssue(err)
+			return
+		}
+		age := time.Since(info.ModTime())
+		if age < 0 {
+			s.Docker = "invalid"
+			s.DockerIssue = "invalid"
+			return
+		}
+		seconds := min(int64(age/time.Second), 315360000)
+		s.DockerAgeSeconds = &seconds
+		if age > 150*time.Second {
 			s.Docker = "stale"
 		}
 		scanner := bufio.NewScanner(f)
 		for scanner.Scan() {
 			row := strings.Split(scanner.Text(), "\t")
-			if len(row) != 3 || len(row[0]) > 128 || len(row[1]) > 24 {
+			if len(row) != 3 || len(row[0]) > 128 || len(row[1]) > 24 || !containerName.MatchString(row[0]) || !label.MatchString(row[1]) {
 				s.Docker = "invalid"
 				continue
 			}
-			if len(s.Containers) >= 50 {
+			if len(s.Containers) >= s.DockerLimit {
 				if s.Docker == "ok" {
 					s.Docker = "limited"
 				}
@@ -184,7 +240,12 @@ func readDockerSnapshot(dir string, s *services) {
 		if scanner.Err() != nil {
 			s.Docker = "invalid"
 		}
+		s.DockerComplete = s.Docker == "ok"
+		if !s.DockerComplete {
+			s.DockerIssue = s.Docker
+		}
 	} else if !os.IsNotExist(err) {
+		s.DockerIssue = collectionIssue(err)
 		s.Docker = "invalid"
 	}
 }

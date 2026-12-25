@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Verify new and legacy report fixtures round-trip through the native enrollment receiver.
+
+## v1.3.1
+
+- Retry transient enrollment polls, stop safely after a lost ticket and confirm both the running service and first report. Windows shows a bounded foreground error and saves a sanitized summary.
+- Report incomplete private checks and Docker snapshot age, limits and permissions. Existing installations do not need to re-enroll.
+
 ## v1.3.0
 
 - Open the passkey sign-in host directly for local desktop verification.

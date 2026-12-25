@@ -2,9 +2,17 @@
 
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
+## Recovery and observation quality · v1.3.1
+
+Existing installations keep their credentials. Browser approval polls retry transient errors with capped backoff and honor Retry-After within the original deadline. The installer never replays installation. Check **Infrastructure** and the local service after interruption. Confirm the name, ID and workspace before using recovery on an explicitly eligible expired, unclaimed server. Start a new enrollment only after confirming recovery. If claimed, already reporting, denied or uncertain, stop. A first report and a running service are both required.
+
+Windows interactive failures display a foreground message for up to 30 seconds. A sanitized timestamp and fixed summary are saved as `%TEMP%\downbad-setup-*.txt` if writable. Check the newest entry locally. Do not share the console, link or private code.
+
+Docker snapshots report age in seconds when known, completeness, the 50-container limit and collection problems. A fresh empty snapshot differs from a missing, inaccessible or stale snapshot. Private checks report completeness separately. Targets remain local. See [sample reports](testdata) for an older client, a complete empty inventory and incomplete observations. Older receivers explicitly rejecting the new fields get the legacy format starting with the next sample, with another capability check after ten minutes.
+
 ## Native browser enrollment
 
-**Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Developers.
+**Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Integrations → Assistants.
 
 For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
 
@@ -176,7 +184,7 @@ Use Go 1.26 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from t
 
 ## Linux one-command installation
 
-Open **Infrastructure → Add server**, enter a name, choose **Get install command**, then **Copy command**. Run it on the Linux host with curl and Docker access. The code is private, valid for 15 minutes and consumed once. The installer builds the image from embedded source, claims a reporting token and starts the container. If a code expires or is lost, remove the waiting server and register again.
+Open **Infrastructure → Add server**, enter a name, choose **Get install command**, then **Copy command**. Run it on the Linux host with curl and Docker access. The code is private, valid for 15 minutes and consumed once. The installer builds the image from embedded source, claims a reporting token and starts the container. If setup is interrupted, follow recovery below.
 
 The installer measures the filesystem containing `~/.overline-disk`. Check `docker logs overline-agent` for the first report. The container restarts unless stopped. Docker administrators can inspect its environment. Removing the server from the dashboard revokes its token.
 

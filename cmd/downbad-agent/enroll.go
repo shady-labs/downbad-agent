@@ -12,6 +12,7 @@ import (
 	"os"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -20,8 +21,8 @@ import (
 var enrollmentOrigin = "https://cockblock.vercel.app"
 
 type approval struct {
-	ID, Code, Verifier, State, Install string
-	Desktop                            bool
+	ID, Code, Verifier, State, Install, EnrollmentState string
+	Desktop                                             bool
 }
 
 var (
@@ -44,6 +45,22 @@ type setup struct {
 	unattended bool
 }
 
+type pollUnavailable struct{ after time.Duration }
+
+func (*pollUnavailable) Error() string {
+	return "polling interrupted. Check Infrastructure before retrying"
+}
+
+func retryDelay(value string, now time.Time) time.Duration {
+	if seconds, err := strconv.ParseUint(value, 10, 64); err == nil {
+		return time.Duration(min(seconds, 300)) * time.Second
+	}
+	if date, err := http.ParseTime(value); err == nil {
+		return max(0, date.Sub(now))
+	}
+	return 0
+}
+
 func (s setup) post(ctx context.Context, action string, body map[string]any) (approval, error) {
 	var result approval
 	data, err := json.Marshal(body)
@@ -57,23 +74,35 @@ func (s setup) post(ctx context.Context, action string, body map[string]any) (ap
 	req.Header.Set("Content-Type", "application/json")
 	res, err := reportingClient(15 * time.Second).Do(req)
 	if err != nil {
+		if action == "poll" {
+			return result, &pollUnavailable{}
+		}
 		return result, errors.New("cannot confirm enrollment. Check connectivity and Infrastructure before retrying")
 	}
 	defer res.Body.Close()
+	if action == "poll" {
+		switch res.StatusCode {
+		case 408, 429, 500, 502, 503, 504:
+			return result, &pollUnavailable{retryDelay(res.Header.Get("Retry-After"), time.Now())}
+		}
+	}
 	switch res.StatusCode {
 	case 200:
 	case 400:
 		return result, errBadRequest
 	case 403:
 		return result, errors.New("enrollment disabled or access changed")
-	case 404:
+	case 404, 410:
 		return result, errors.New("request expired or unavailable. Check Infrastructure before requesting a fresh code")
 	case 409:
-		return result, errors.New("machine name already exists or workspace limit reached. Check Infrastructure")
+		return result, errors.New("registration refused. Check the existing server and workspace limit in Infrastructure before retrying")
 	default:
 		return result, fmt.Errorf("setup unavailable (HTTP %d)", res.StatusCode)
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, 4097))
+	if err != nil && action == "poll" {
+		return result, &pollUnavailable{}
+	}
 	if err != nil || len(b) > 4096 || json.Unmarshal(b, &result) != nil {
 		return approval{}, errors.New("invalid enrollment response")
 	}
@@ -131,6 +160,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 	if s.unattended && desktop == nil {
 		return errTerminal
 	}
+	deadline := time.Now().Add(5 * time.Minute)
 	start, err := s.post(ctx, "start", body)
 	// Old servers reject unknown fields before creating a request. Never
 	// repeat a start after a timeout, redirect or ambiguous server failure.
@@ -187,9 +217,9 @@ func (s setup) connect(ctx context.Context, name string) error {
 	fmt.Fprintln(s.out, "Waiting for your browser approval…")
 	nextUpdate := time.Now().Add(30 * time.Second)
 	poll := map[string]any{"client": "machine", "id": start.ID, "verifier": start.Verifier}
-	deadline := time.Now().Add(5 * time.Minute)
+	failures := 0
 	installed := false
-	pollTimer := time.NewTimer(s.interval)
+	pollTimer := time.NewTimer(min(s.interval, time.Until(deadline)))
 	defer pollTimer.Stop()
 	for time.Now().Before(deadline) {
 		select {
@@ -225,11 +255,37 @@ func (s setup) connect(ctx context.Context, name string) error {
 		if installed && start.Desktop && s.running() {
 			poll["progress"] = "running"
 		}
-		result, err := s.post(ctx, "poll", poll)
-		if err != nil {
-			return err
+		request, cancel := context.WithDeadline(ctx, deadline)
+		result, err := s.post(request, "poll", poll)
+		cancel()
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
-		pollTimer.Reset(s.interval)
+		if !time.Now().Before(deadline) {
+			break
+		}
+		if err != nil {
+			var unavailable *pollUnavailable
+			if !errors.As(err, &unavailable) {
+				return err
+			}
+			failures++
+			delay := max(unavailable.after, min(15*time.Second, s.interval<<min(failures, 4)))
+			if delay >= time.Until(deadline) {
+				return unavailable
+			}
+			fmt.Fprintf(s.out, "Polling interrupted. Retrying in %s without restarting setup.\n", delay)
+			pollTimer.Reset(delay)
+			continue
+		}
+		failures = 0
+		pollTimer.Reset(min(s.interval, time.Until(deadline)))
+		if result.EnrollmentState == "expired" || result.State == "expired" {
+			return errors.New("request expired. Check Infrastructure before starting again")
+		}
+		if !installed && (result.State == "waiting" || result.State == "unclaimed") {
+			return errors.New("install reply missing. Check the machine and workspace in Infrastructure. Only recover a confirmed unclaimed server after expiry")
+		}
 		if installed {
 			if result.State == "failed" {
 				return errors.New("installation failed. Check Infrastructure and local service status")
@@ -262,7 +318,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 					_, _ = s.post(notify, "poll", poll)
 					cancel()
 				}
-				return fmt.Errorf("installation stopped. Check Infrastructure before retrying: %w", err)
+				return errors.New("service installation or rollback needs attention. Check local service status and Infrastructure before retrying")
 			}
 			installed = true
 			deadline = time.Now().Add(2 * time.Minute)
@@ -272,7 +328,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 		}
 	}
 	if installed {
-		return errors.New("installed, confirmation pending. Check Infrastructure before retrying")
+		return errors.New("installed, first report or service confirmation missing. Inspect the existing service in Infrastructure")
 	}
 	return errors.New("approval timed out. Nothing installed. Run enroll again for a new link and code")
 }
@@ -280,10 +336,17 @@ func (s setup) connect(ctx context.Context, name string) error {
 func enrollHost() (result error) {
 	interactive := terminal(os.Stdout) && terminal(os.Stdin)
 	browser := os.Getenv("DOWNBAD_NO_BROWSER") != "1" && desktopAvailable()
+	if runtime.GOOS == "windows" {
+		defer func() {
+			if result != nil {
+				notifySetupFailure(result, interactive)
+			}
+		}()
+	}
 	if !interactive && !browser {
 		return errTerminal
 	}
-	if interactive {
+	if interactive && runtime.GOOS != "windows" {
 		defer func() {
 			if result != nil {
 				fmt.Fprintf(os.Stdout, "Setup stopped: %v\nCheck Infrastructure before retrying. Press Enter to close.\n", result)

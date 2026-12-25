@@ -43,6 +43,23 @@ func rate(before, after uint64, seconds float64) uint64 {
 	return uint64(float64(after-before) / seconds)
 }
 
+var errLegacy = errors.New("receiver does not support observation quality, next report will use legacy fields")
+
+// One attempt per sample. Limit fallback to the old receiver's explicit schema
+// rejection. Re-probe after ten minutes so an API upgrade restores coverage.
+type sender struct{ legacyUntil time.Time }
+
+func (r *sender) send(ctx context.Context, client *http.Client, endpoint, token string, s sample) error {
+	if time.Now().Before(r.legacyUntil) {
+		s.Services.ObservationQuality = nil
+	}
+	err := report(ctx, client, endpoint, token, s)
+	if errors.Is(err, errLegacy) {
+		r.legacyUntil = time.Now().Add(10 * time.Minute)
+	}
+	return err
+}
+
 func report(ctx context.Context, client *http.Client, endpoint, token string, s sample) error {
 	body, err := json.Marshal(s)
 	if err != nil {
@@ -63,7 +80,14 @@ func report(ctx context.Context, client *http.Client, endpoint, token string, s 
 		return errors.New("report request failed. Check the connection to the dashboard")
 	}
 	defer res.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	if res.StatusCode == http.StatusBadRequest && s.Services.ObservationQuality != nil {
+		var rejection struct{ Error string }
+		if json.NewDecoder(io.LimitReader(res.Body, 4096)).Decode(&rejection) == nil && rejection.Error == "Unsupported report field." {
+			return errLegacy
+		}
+	} else {
+		io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
+	}
 	if res.StatusCode != 204 {
 		return fmt.Errorf("report rejected: HTTP %d", res.StatusCode)
 	}
