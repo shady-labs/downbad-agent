@@ -104,6 +104,16 @@ func copyVerificationCode(out io.Writer, code string, copyText func(string) erro
 	fmt.Fprintln(out, "Code copied. Paste with Ctrl+V in the approval field.")
 }
 
+// Passkeys and workspace sessions live on the canonical dashboard. Open
+// that origin directly and trust only it for the local browser exchange.
+// CI uses one ephemeral origin for its isolated dashboard and API.
+func approvalOrigin(api string) string {
+	if api == "https://cockblock.vercel.app" {
+		return "https://overline-pilot.vercel.app"
+	}
+	return api
+}
+
 func (s setup) connect(ctx context.Context, name string) error {
 	if !machineName.MatchString(name) {
 		return errors.New("unsupported computer name. Use manual enrollment")
@@ -140,15 +150,16 @@ func (s setup) connect(ctx context.Context, name string) error {
 	if !requestID.MatchString(start.ID) || !privateCode.MatchString(start.Code) || !verifierPattern.MatchString(start.Verifier) {
 		return errors.New("invalid browser request")
 	}
-	link := s.origin + "/connect#request=" + start.ID
+	browserOrigin := approvalOrigin(s.origin)
+	link := browserOrigin + "/connect#request=" + start.ID
 	if legacy {
-		link = s.origin + "/app#developers?request=" + start.ID
+		link = browserOrigin + "/app#developers?request=" + start.ID
 	}
 	if start.Desktop {
 		if desktop == nil || legacy {
 			return errors.New("unexpected desktop enrollment")
 		}
-		desktop.serve(s.origin, start.ID)
+		desktop.serve(browserOrigin, start.ID)
 	} else {
 		desktop.close()
 		if s.unattended {
@@ -162,7 +173,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 		shortcut = keys.C
 	}
 	if !s.unattended {
-		showApproval(s.out, name, s.origin, start.Code, link, shortcut != nil)
+		showApproval(s.out, name, browserOrigin, start.Code, link, shortcut != nil)
 	} else {
 		fmt.Fprintln(s.out, "Choose the workspace in your browser. If prompted for a code, cancel and retry in a private terminal.")
 	}
