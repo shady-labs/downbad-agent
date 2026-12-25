@@ -1,5 +1,5 @@
-*
-!main.go
+**
 !go.mod
-!services.go
-!report.go
+!cmd/downbad-agent/main.go
+!cmd/downbad-agent/services.go
+!cmd/downbad-agent/report.go

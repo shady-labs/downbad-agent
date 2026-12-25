@@ -1,4 +1,4 @@
-module overline/agent
+module github.com/shady-labs/downbad-agent
 
 go 1.25.0
 
