@@ -1,10 +1,16 @@
 # down bad agent handoff
 
-**Signing boundary** — Before bumping VERSION, restrict the GitHub `agent-release` environment to protected master releases with a required reviewer. Scope the signing secret and matching public verification variable to that environment only. Never use a repository-wide signing secret. No production signing material is configured by this change.
+Mac diagnosis — The login job could start without reporting because its PATH omitted /usr/sbin/netstat. System paths now come first. The clean Mac job requires real host counters and a received sample. Temporary log capture was removed.
+
+## Native enrollment · v1.2.0
+
+The agent-release environment is restricted to master with lakgarg review. This version bump requests publication after hosted checks and a separate release decision. Verify all nine assets, signature, tag and clean module download before changing the interface pins. Keep the previously published assets intact. Restore prior download pins for rollback, never re-enroll existing machines.
+
+Go vet, race tests, desktop builds, both Windows test cross-builds and release planning passed locally. Hosted jobs run TestHostedMachine only on disposable runners. They install an actual Windows service under Restricted PowerShell, a macOS LaunchAgent and a Linux Docker reporter. Only the API origin changes at link time, with synthetic browser approval, a single claim and a real sample at a local receiver. Confirm each job before merge. Keep personal devices out of this test. The initial hosted Mac claimed a ticket without reporting. The second run showed a running job but no inbound report. Check the login domain, explicit user home, launch state and report attempts before publication.
+
+**Signing boundary** — Keep agent-release limited to master with required reviewer approval. Store the release seed and matching public verification variable only in this environment. Check the branch policy and reviewer before every version bump. Distribute the public key independently.
 
 ## Sprint 4.5 · Signed updates and local host plans
-
-**Before publishing** the release maintainer must provision the dedicated AGENT_SIGNING_SEED secret and matching AGENT_VERIFY_KEY variable and distribute the trusted public key independently. No production signing keys were provisioned in this sprint. Publication fails closed without them. VERSION remains v1.1.1. No publication or installer pin change. Follow [verified updates](README.md#verified-agent-updates) and obtain release authorization separately.
 
 For [verified installation](https://github.com/shady-labs/downbad-infra/issues/78), the signing rehearsal and all six builds passed with a disposable key. Verified vet, race tests, installer syntax, release-plan tests, desktop builds and Windows test cross-compilation. Tests reject tampered assets, modified manifests, tag substitution and missing approval. Native binary rollback keeps the same service, token and checks. Container upgrades remain operator-managed. Verify hosted jobs before merge. No real Windows service restart or production publication was tested.
 

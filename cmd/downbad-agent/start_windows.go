@@ -301,3 +301,54 @@ func serve(requests <-chan svc.ChangeRequest, statuses chan<- svc.Status, monito
 		}
 	}
 }
+
+func preflightHost() error {
+	if !windows.GetCurrentProcessToken().IsElevated() {
+		return errors.New("run downbad-agent.exe enroll as Administrator")
+	}
+	dir, err := agentDir()
+	if err != nil {
+		return err
+	}
+	if err = ensureAbsent(dir); err != nil {
+		return err
+	}
+	if base := os.Getenv("LOCALAPPDATA"); filepath.IsAbs(base) {
+		if err = ensureAbsent(filepath.Join(base, "DownBadAgent", "agent.json")); err != nil {
+			return err
+		}
+	}
+	m, err := connectManager()
+	if err != nil {
+		return err
+	}
+	defer m.Disconnect()
+	s, err := m.OpenService(serviceName)
+	if errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	s.Close()
+	return errors.New("agent service already installed")
+}
+
+func hostRunning() bool {
+	dir, err := agentDir()
+	if err != nil {
+		return false
+	}
+	m, err := connectManager()
+	if err != nil {
+		return false
+	}
+	defer m.Disconnect()
+	s, err := openService(m, dir)
+	if err != nil {
+		return false
+	}
+	defer s.Close()
+	status, err := s.Query()
+	return err == nil && status.State == svc.Running
+}

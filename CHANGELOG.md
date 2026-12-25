@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add native browser enrollment for Windows, macOS and Linux. Retain the Docker reporter and existing manual installations.
+
 - Sign all six binaries and the Linux installer through a version-bound checksum manifest. Require release key provisioning before the next publication.
 - Add offline agentctl verification, opt-in native updates, rollback and host-side plan resolution for existing agents.
 

@@ -50,10 +50,18 @@ func plistPath(dir string) string {
 	return filepath.Join(dir, "..", "..", "LaunchAgents", labelID+".plist")
 }
 func start(dir string) error {
-	var path bytes.Buffer
+	var path, home bytes.Buffer
+	userHome, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	if err = xml.EscapeText(&home, []byte(userHome)); err != nil {
+		return err
+	}
 	if err := xml.EscapeText(&path, []byte(filepath.Join(dir, binaryName))); err != nil {
 		return err
 	}
+	// gopsutil needs /usr/sbin/netstat for network counters under launchd.
 	plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>%s</string>
@@ -61,8 +69,8 @@ func start(dir string) error {
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><true/>
 <key>ThrottleInterval</key><integer>30</integer>
-<key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/Applications/Docker.app/Contents/Resources/bin</string></dict>
-</dict></plist>`, labelID, path.String())
+<key>EnvironmentVariables</key><dict><key>HOME</key><string>%s</string><key>PATH</key><string>/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin</string></dict>
+</dict></plist>`, labelID, path.String(), home.String())
 	file := plistPath(dir)
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		return err
@@ -74,6 +82,12 @@ func start(dir string) error {
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {
 		return err
+	}
+	// Start the newly registered job even in sessions that defer RunAtLoad.
+	if !hostRunning() {
+		if err := exec.Command("/bin/launchctl", "kickstart", domain()+"/"+labelID).Run(); err != nil {
+			return fmt.Errorf("could not start the login agent: %w", err)
+		}
 	}
 	fmt.Println("down bad starts at login. Check Infrastructure for the first report.")
 	return nil
@@ -88,4 +102,26 @@ func stop(dir string) error {
 		return exec.Command("/bin/launchctl", "bootout", id).Run()
 	}
 	return nil
+}
+
+func preflightHost() error {
+	if os.Getuid() == 0 {
+		return errors.New("run enroll as the signed-in Mac user without sudo")
+	}
+	dir, err := agentDir()
+	if err != nil {
+		return err
+	}
+	if exec.Command("/bin/launchctl", "print", domain()).Run() != nil {
+		return errors.New("sign in to the Mac desktop before enrolling")
+	}
+	if exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Run() == nil {
+		return errors.New("agent already registered")
+	}
+	return ensureAbsent(dir, plistPath(dir))
+}
+
+func hostRunning() bool {
+	data, err := exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Output()
+	return err == nil && bytes.Contains(data, []byte("state = running"))
 }

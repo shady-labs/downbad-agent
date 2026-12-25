@@ -33,6 +33,10 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go test -count=1 ./...
+      - name: Install and verify on the disposable host with loopback consent
+        env:
+          DOWNBAD_CLEAN_HOST: ${{ runner.environment }}
+        run: go test -v -count=1 -timeout 12m -run ^TestHostedMachine$ ./cmd/downbad-agent
 
   package:
     outputs:

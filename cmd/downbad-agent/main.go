@@ -123,7 +123,19 @@ func collect(prev, now counters, diskPath string) (sample, error) {
 	return s, err
 }
 
+// Only the host build registers enrollment. The container remains a standalone reporter.
+var enrollCommand func() error
+
 func main() {
+	if len(os.Args) > 1 {
+		if len(os.Args) != 2 || os.Args[1] != "enroll" || enrollCommand == nil {
+			log.Fatal("Usage: downbad-agent enroll")
+		}
+		if err := enrollCommand(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	origin, err := url.Parse(os.Getenv("OVERLINE_URL"))
 	if err != nil || origin.Hostname() == "" || origin.User != nil || origin.RawQuery != "" || origin.Fragment != "" || (origin.Path != "" && origin.Path != "/") {
 		log.Fatal("Set OVERLINE_URL to the down bad HTTPS origin")
