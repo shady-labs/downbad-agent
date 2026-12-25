@@ -1,5 +1,13 @@
 # down bad agent handoff
 
+## Sprint 4.4 · Release safeguards
+
+Enrollment and reporting checks now cover single-use contention, expiration, revoked and replacement identities, cross-host isolation, redirect rejection and bounded requests. Claim tests run on Windows and macOS. All native targets test reporting. These use a synthetic receiver. The API owns database enforcement. See [rotation and recovery](README.md#rotate-a-reporting-credential-or-recover-enrollment).
+
+On macOS arm64, vet, race tests, ten repeated lifecycle runs, Windows test compilation, release-plan checks and the six-target release rehearsal passed. Both Docker builds passed with network disabled during compilation. The previous Go 1.25 image rejected the module’s Go 1.26 minimum. A disposable Linux arm64 container built from the five embedded inputs sent reports to a loopback receiver that returned 204 then 401. No real enrollment or host service was modified.
+
+Check native CI on the standard Intel macOS pool, Windows and Linux. A successful CI run verifies this revision only. No VERSION bump, publication or API pin change. Existing installations need no action. Adoption of the client changes requires a separately authorized release and pin updates.
+
 ## Sprint handoff
 
 Follow [team updates](AGENTS.md#team-updates). Lead with the goal and one line per epic across repos. Flag decisions and blockers up front. Keep detailed verification and rollout evidence below the summary or in linked PRs.
@@ -10,7 +18,7 @@ Go vet, race tests, four desktop builds, two Linux builds and Windows test compi
 
 The roadmap groups existing issues under cross-repository epics. The two performance epics belong to Sprint 5.5. Start with [Sprint 4.4](https://github.com/orgs/shady-labs/projects/1/views/3) for hardening and [Sprint 4.5](https://github.com/orgs/shady-labs/projects/1/views/4) for onboarding. The independent release decision in shady-labs/downbad-infra#25 gates browser authorization. Check live blockers before starting.
 
-At each handoff record the sprint, epics, active PRs and owners, verified revisions, checks run or skipped, remaining dependencies and the next safe release step. This change only documents coordination. No sprint features or releases are included.
+At each handoff record the sprint, epics, active PRs and owners, verified revisions, checks run or skipped, remaining dependencies and the next safe release step.
 
 Test old and new client compatibility with the API and rehearse rollback without re-enrollment. Keep VERSION unchanged unless a release is explicitly authorized. Verify all six artifacts and checksums before downstream projects adopt a new pin.
 

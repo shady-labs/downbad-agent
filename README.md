@@ -10,11 +10,26 @@ Choose an epic for a coordinated release or pick an unblocked child issue to con
 
 ## Continuous integration
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native Go tests run on Linux, Windows and macOS. Linux also rehearses the six builds and release notes. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Existing installs and API and dashboard pins stay unchanged.
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native tests run on Linux, Windows and [standard Intel macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`macos-26-intel`) to avoid the hosted Apple silicon queue. Linux also rehearses the six builds, including Darwin arm64, and release notes. A cross-build does not exercise a native Apple silicon runtime. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Existing installs and API and dashboard pins stay unchanged.
 
 Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/cockblock-api/releases) stay available.
 
 Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
+
+## Rotate a reporting credential or recover enrollment
+
+A single-use install code expires after 15 minutes. Only the first successful claim receives a reporting token. Never paste commands, codes, tokens, container environment dumps or private check targets into issues. An interrupted claim can consume the code even when the response never arrives.
+
+1. Verify the workspace and server. If a token may have leaked, revoke it immediately through **Infrastructure → Remove server**. This also deletes the old server history. Uninstalling locally alone leaves the token valid. A planned replacement also needs a new server entry. There is no in-place rotation. Follow your retention policy before removing the old entry.
+2. Stop the old reporter and remove its credentials using the instructions below. Preserve only needed local check settings in protected storage. Do not copy the old token to another machine.
+3. Remove the old entry if still present. In the correct workspace choose **Add server** and use a fresh command once on the intended host. Reconfigure alerts and checks, verify the first two fresh readings and confirm there is only one active reporter. Do not restore a revoked credential during rollback.
+4. If enrollment succeeded but startup failed, retry startup with the existing local installation first. If the token was lost, the code expired or the receiver consistently returns HTTP 401, stop the reporter and repeat enrollment with a fresh entry. For transient failures check connectivity. Reports use one attempt per sample, normally every 30 seconds.
+
+| Installation | Stop and recover |
+| --- | --- |
+| Linux Docker | For an enrolled container try `docker start overline-agent`. For replacement, stop it with `docker stop overline-agent`, then remove that stopped container with `docker rm overline-agent`. Review `~/.overline/services/checks` and the optional `# overline-docker` cron entry before reinstalling. Remove the snapshot and that cron entry if disabling Docker inventory. |
+| Windows service | Use the elevated PowerShell commands below. The `uninstall` command stops the service and removes the local token. Delete only the old installation directory after the command exits. |
+| macOS LaunchAgent | Use the original signed-in account. The `uninstall` command below unloads the login agent and removes the local token. Remove the old installation directory after exit and reinstall without sudo. |
 
 ## Windows service
 

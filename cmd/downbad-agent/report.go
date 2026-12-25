@@ -4,10 +4,21 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
+
+const reportPeriod = 30 * time.Second
+
+// Never forward the credential to a redirect target or retry within a sample.
+func reportingClient(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+}
 
 type sample struct {
 	OS         string   `json:"os"`
@@ -45,7 +56,11 @@ func report(ctx context.Context, client *http.Client, endpoint, token string, s 
 	req.Header.Set("Content-Type", "application/json")
 	res, err := client.Do(req)
 	if err != nil {
-		return err
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		// Transport errors can quote data returned by the remote endpoint.
+		return errors.New("report request failed. Check the connection to the dashboard")
 	}
 	defer res.Body.Close()
 	io.Copy(io.Discard, io.LimitReader(res.Body, 4096))

@@ -8,7 +8,6 @@ import (
 	"fmt"
 
 	"log"
-	"net/http"
 	"net/url"
 	"os"
 	"runtime"
@@ -142,13 +141,13 @@ func main() {
 	if disk == "" {
 		disk = "/"
 	}
-	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := reportingClient(10 * time.Second)
 	previous, err := snapshot()
 	if err != nil {
 		log.Fatal(err)
 	}
 	time.Sleep(time.Second)
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(reportPeriod)
 	defer ticker.Stop()
 	connected := false
 	for {
