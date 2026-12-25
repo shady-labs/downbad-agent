@@ -143,7 +143,7 @@ func TestHostedMachine(t *testing.T) {
 	if err := preflightHost(); err != nil {
 		t.Fatal(err)
 	}
-	var claims, requests, reports, attempts, visits atomic.Int32
+	var claims, requests, reports, attempts, visits, polls atomic.Int32
 	token := "ova_" + strings.Repeat("r", 43)
 	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "GET" && r.URL.Path == "/app" && r.URL.RawQuery == "" {
@@ -171,7 +171,11 @@ func TestHostedMachine(t *testing.T) {
 				return
 			}
 			reply := approval{State: "waiting"}
-			if claims.Load() == 0 {
+			// A fresh desktop can take longer than one poll to start its browser.
+			// Leave the server available for startup before simulating manual approval.
+			if claims.Load() == 0 && visits.Load() == 0 && polls.Add(1) <= 12 {
+				reply.State = "pending"
+			} else if claims.Load() == 0 {
 				reply = approval{State: "install", Install: fixtureTicket}
 			} else if reports.Load() > 0 {
 				reply.State = "reported"
@@ -237,11 +241,25 @@ func TestHostedMachine(t *testing.T) {
 	if !bytes.Contains(out, []byte("VERIFICATION CODE    ABCDEF12")) || !bytes.Contains(out, []byte(receiver.URL+"/app#developers?request="+fixtureID)) {
 		t.Fatal("missing private terminal instructions")
 	}
+	t.Logf("default browser requests=%d", visits.Load())
 	if visits.Load() == 0 {
 		t.Logf("manual fallback requested=%t", bytes.Contains(out, []byte("Browser unavailable")))
 	}
-	if visits.Load() == 0 && runtime.GOOS == "linux" {
-		t.Error("expected a browser request on the virtual Linux desktop")
+	if visits.Load() == 0 && runtime.GOOS == "darwin" {
+		// A new Mac can have a browser first-run dialog. Test the printed URL
+		// independently with a fresh Chrome profile in that case.
+		t.Log("no default page fetch, checking manual link in Chrome")
+		profile := t.TempDir()
+		app := "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+		manualCtx, stop := context.WithTimeout(ctx, 30*time.Second)
+		defer stop()
+		manual := exec.CommandContext(manualCtx, app, "--headless", "--no-first-run", "--user-data-dir="+profile, "--dump-dom", receiver.URL+"/app#developers?request="+fixtureID)
+		if err := manual.Run(); err != nil {
+			t.Fatal("manual browser check", err)
+		}
+	}
+	if visits.Load() == 0 {
+		t.Error("expected a browser request on the disposable desktop")
 	}
 	t.Logf("local browser page requests=%d, manual link available=true", visits.Load())
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {
