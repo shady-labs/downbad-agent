@@ -1,0 +1,87 @@
+name: CI and release
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Rehearse without publishing the version in VERSION
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go test -count=1 ./...
+
+  package:
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: bash scripts/test-release-plan.sh
+      - name: Determine release intent
+        id: plan
+        env:
+          BEFORE: ${{ github.event.before || github.event.pull_request.base.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash scripts/release-plan.sh >> "$GITHUB_OUTPUT"
+      - name: Vet, race tests and full packaging rehearsal
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: go run ./cmd/release-notes -dry-run "$VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [native, package]
+    if: >-
+      github.repository == 'shady-labs/downbad-agent' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.package.outputs.publish == 'true'
+    permissions:
+      contents: write
+    concurrency: downbad-agent-publication
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Create and verify draft, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: go run ./cmd/release-notes -release "$VERSION"
