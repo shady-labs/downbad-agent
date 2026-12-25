@@ -13,7 +13,7 @@ func notes(t *testing.T) *template.Template {
 }
 
 func TestPartialRelease(t *testing.T) {
-	r := release{Tag: "v2.0.0", Body: "## Changes\n\nKeep {{.Tag}} and $(text) verbatim.", Assets: []asset{{"downbad-agent-windows-arm64.exe", "uploaded"}, {"downbad-agent-darwin-arm64", "starter"}, {"SHA256SUMS", "uploaded"}}}
+	r := release{Tag: "v2.0.0", Body: "## Changes\n\nKeep {{.Tag}} and $(text) verbatim.", Assets: []asset{{"downbad-agent-windows-arm64.exe", "uploaded", 1}, {"downbad-agent-darwin-arm64", "starter", 2}, {"SHA256SUMS", "uploaded", 1}}}
 	body, err := render(notes(t), r)
 	if err != nil {
 		t.Fatal(err)
@@ -36,54 +36,61 @@ func TestPartialRelease(t *testing.T) {
 }
 
 func TestPublish(t *testing.T) {
-	for _, tc := range []struct {
-		name, body, title string
-		draft, changed    bool
-		want              string
-	}{
-		{"automatic", "", "v2", false, false, "GET POST GET PATCH "},
-		{"custom", "A custom note", "My title", false, false, "GET GET PATCH "},
-		{"repeat", marker, "", false, false, "GET "},
-		{"manual", "## Connect a server\n## Manual downloads", "", false, false, "GET "},
-		{"draft", "", "", true, false, "GET "},
-		{"edited", "Before", "", false, true, "GET GET "},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			calls := ""
-			r := release{Tag: "v2", Body: tc.body, Name: tc.title, Draft: tc.draft}
-			if tc.name == "manual" {
-				r.Tag = "v1.1.1"
+	for _, name := range []string{"custom", "generated", "already live", "missing checksums", "upload in progress", "changed", "wrong tag", "preview"} {
+		t.Run(name, func(t *testing.T) {
+			r := release{Draft: true, Tag: "v2", Target: "master", Body: "Keep this", Name: "Custom", Assets: []asset{{"downbad-agent-darwin-arm64", "uploaded", 1}, {"SHA256SUMS", "uploaded", 2}}}
+			switch name {
+			case "generated":
+				r.Name = "v2"
+				r.Body = ""
+			case "already live":
+				r.Draft = false
+			case "missing checksums":
+				r.Assets = r.Assets[:1]
+			case "upload in progress":
+				r.Assets[0].State = "starter"
+			case "wrong tag":
+				r.Tag = "v3"
 			}
-			err := run(42, true, notes(t), func(method, path string, input, out any) error {
+			reads, writes := 0, 0
+			err := run(42, "v2", name != "preview", notes(t), func(method, path string, input, out any) error {
 				if method != "POST" && path != api+"/42" {
 					t.Fatal(path)
 				}
 				switch method {
 				case "GET":
-					if calls != "" && tc.changed {
+					reads++
+					if reads == 2 && name == "changed" {
 						r.Body = "Edited"
 					}
 					*out.(*release) = r
 				case "POST":
-					if path != api+"/generate-notes" {
+					if path != api+"/generate-notes" || name != "generated" {
 						t.Fatal(path)
 					}
-					json.Unmarshal([]byte(`{"body":"Generated"}`), out)
+					return json.Unmarshal([]byte(`{"body":"Generated changes"}`), out)
 				case "PATCH":
-					patch := input.(map[string]string)
-					if tc.title == "My title" && (len(patch) != 1 || !strings.Contains(patch["body"], tc.body)) {
+					writes++
+					patch := input.(map[string]any)
+					body := patch["body"].(string)
+					if patch["draft"] != false || reads != 2 {
 						t.Fatal(patch)
 					}
-					if tc.title == "v2" && (patch["name"] != "down bad agent v2" || !strings.Contains(patch["body"], "Generated")) {
+					if name == "custom" && (len(patch) != 2 || !strings.Contains(body, r.Body)) {
 						t.Fatal(patch)
 					}
-					out.(*release).Body = patch["body"]
+					if name == "generated" && (patch["name"] != "down bad agent v2" || !strings.Contains(body, "Generated changes")) {
+						t.Fatal(patch)
+					}
+					*out.(*release) = release{Tag: "v2", Body: body}
+				default:
+					t.Fatal(method)
 				}
-				calls += method + " "
 				return nil
 			})
-			if (err != nil) != (tc.draft || tc.changed) || calls != tc.want {
-				t.Fatalf("%s %v", calls, err)
+			wantWrite := name == "custom" || name == "generated"
+			if (err == nil) != (wantWrite || name == "preview") || (writes == 1) != wantWrite || writes > 1 {
+				t.Fatalf("writes=%d err=%v", writes, err)
 			}
 		})
 	}

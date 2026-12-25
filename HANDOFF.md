@@ -2,9 +2,9 @@
 
 ## Release notes
 
-The publication workflow uses cmd/release-notes and .github/RELEASE_TEMPLATE.md from master. Only the formatting job requests contents write. PR previews read v1.1.1. Keep all asset uploads before publication, preserve author notes and avoid inferred upgrade, signing or testing claims. See README for retry instructions.
+Save a GitHub draft and publish it using `go run ./cmd/release-notes -publish vX.Y.Z` from master. See README for asset requirements. Run without -publish for preview. The template is rendered by Go. The GitHub UI does not apply it automatically. The previous Actions preview was blocked by the organization billing lock, so this branch removes that workflow.
 
-Passed local vet, race tests, installer syntax, six target builds and Windows test compilation. Previewed all eight v1.1.1 download links without editing the release. The write path was tested with simulated API responses. Confirm the next genuine publication in Actions. No new agent build or API deployment is needed for these docs and tooling.
+The local v1.1.1 preview matched all eight URLs. Simulated API tests cover custom and generated notes, publishing a draft in one update, partial assets, incomplete uploads, concurrent edits and rejection of published releases. The Go suite, vet, installer syntax, Windows test compilation and six target builds passed locally. No public test release was created. Confirm the first real draft publication and links when cutting the next version.
 
 ## History import
 

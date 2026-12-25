@@ -1,4 +1,4 @@
-// Command release-notes formats published agent releases. Preview is the default.
+// Command release-notes previews and publishes agent drafts. Preview is the default.
 package main
 
 import (
@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
-	"slices"
+	"reflect"
 	"strings"
 	"text/template"
 )
@@ -19,12 +19,16 @@ const repo = "shady-labs/downbad-agent"
 const api = "repos/" + repo + "/releases"
 const marker = "<!-- downbad-agent:release-notes:v1 -->"
 
-type asset struct{ Name, State string }
+type asset struct {
+	Name, State string
+	ID          int64
+}
 type release struct {
-	Tag        string `json:"tag_name"`
-	Body, Name string
-	Draft      bool
-	Assets     []asset
+	Tag               string `json:"tag_name"`
+	Body, Name        string
+	Draft, Prerelease bool
+	Target            string `json:"target_commitish"`
+	Assets            []asset
 }
 type row struct{ Platform, Anchor, Intel, ARM string }
 type example struct{ Label, Shell, Command string }
@@ -97,7 +101,7 @@ func github(method, path string, input, output any) error {
 
 type request func(string, string, any, any) error
 
-func run(id int64, apply bool, t *template.Template, call request) error {
+func run(id int64, tag string, publish bool, t *template.Template, call request) error {
 	if id <= 0 {
 		return errors.New("supply a positive release ID")
 	}
@@ -106,16 +110,36 @@ func run(id int64, apply bool, t *template.Template, call request) error {
 	if err := call("GET", path, nil, &r); err != nil {
 		return err
 	}
-	if r.Draft || r.Tag == "" {
-		return errors.New("expected a published release")
+	if r.Tag == "" || r.Tag != tag {
+		return errors.New("release tag mismatch")
+	}
+	if publish {
+		if !r.Draft {
+			return errors.New("already published, refusing to edit this release")
+		}
+		sums, download := false, false
+		for _, a := range r.Assets {
+			if a.State != "uploaded" {
+				return fmt.Errorf("incomplete upload: %s", a.Name)
+			}
+			if a.Name == "SHA256SUMS" {
+				sums = true
+			}
+			if a.Name == "install.sh" || strings.HasPrefix(a.Name, "downbad-agent-") {
+				download = true
+			}
+		}
+		if !sums || !download {
+			return errors.New("attach the agent downloads and SHA256SUMS to the draft first")
+		}
 	}
 	if strings.Contains(r.Body, marker) {
-		return nil
+		return errors.New("release already formatted")
 	}
 	// A manually formatted release predating automation is already complete.
 	formatted := r.Tag == "v1.1.1" && strings.Contains(r.Body, "## Connect a server") && strings.Contains(r.Body, "## Manual downloads")
-	if formatted && apply {
-		return nil
+	if formatted && publish {
+		return errors.New("reserved historical release")
 	}
 	original := r
 	if formatted {
@@ -127,7 +151,7 @@ func run(id int64, apply bool, t *template.Template, call request) error {
 	}
 	if strings.TrimSpace(r.Body) == "" {
 		var generated struct{ Body string }
-		if err := call("POST", api+"/generate-notes", map[string]string{"tag_name": r.Tag}, &generated); err != nil {
+		if err := call("POST", api+"/generate-notes", map[string]string{"tag_name": r.Tag, "target_commitish": r.Target}, &generated); err != nil {
 			return err
 		}
 		r.Body = generated.Body
@@ -139,11 +163,11 @@ func run(id int64, apply bool, t *template.Template, call request) error {
 	if err != nil {
 		return err
 	}
-	if !apply {
+	if !publish {
 		fmt.Println(body)
 		return nil
 	}
-	patch := map[string]string{"body": body}
+	patch := map[string]any{"body": body, "draft": false}
 	if r.Name == "" || r.Name == r.Tag {
 		patch["name"] = "down bad agent " + r.Tag
 	}
@@ -151,28 +175,45 @@ func run(id int64, apply bool, t *template.Template, call request) error {
 	if err := call("GET", path, nil, &current); err != nil {
 		return err
 	}
-	if current.Body != original.Body || current.Name != original.Name || current.Tag != original.Tag || !slices.Equal(current.Assets, original.Assets) || current.Draft {
-		return errors.New("release changed during formatting")
+	if !reflect.DeepEqual(current, original) {
+		return errors.New("draft changed during formatting, review it before retrying")
 	}
 	var updated release
 	if err := call("PATCH", path, patch, &updated); err != nil {
 		return err
 	}
-	if updated.Body != body {
-		return errors.New("published notes differ from preview")
+	if updated.Body != body || updated.Draft || updated.Tag != tag {
+		return errors.New("check the published release on GitHub, unexpected response")
 	}
+	fmt.Println("Published https://github.com/" + repo + "/releases/tag/" + url.PathEscape(tag))
 	return nil
 }
 
-func main() {
-	id := flag.Int64("id", 0, "GitHub release ID")
-	apply := flag.Bool("apply", false, "update release notes")
+func execute() error {
+	publish := flag.Bool("publish", false, "format and publish the specified GitHub draft")
 	flag.Parse()
-	t, err := template.ParseFiles(".github/RELEASE_TEMPLATE.md")
-	if err == nil {
-		err = run(*id, *apply, t, github)
+	if flag.NArg() != 1 || !strings.HasPrefix(flag.Arg(0), "v") {
+		return errors.New("usage: go run ./cmd/release-notes [-publish] vX.Y.Z")
 	}
+	tag := flag.Arg(0)
+	t, err := template.ParseFiles(".github/RELEASE_TEMPLATE.md")
 	if err != nil {
+		return err
+	}
+	cmd := exec.Command("gh", "release", "view", tag, "--repo", repo, "--json", "databaseId")
+	cmd.Stderr = os.Stderr
+	data, err := cmd.Output()
+	if err != nil {
+		return err
+	}
+	var lookup struct{ DatabaseID int64 }
+	if err = json.Unmarshal(data, &lookup); err != nil {
+		return err
+	}
+	return run(lookup.DatabaseID, tag, *publish, t, github)
+}
+func main() {
+	if err := execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
