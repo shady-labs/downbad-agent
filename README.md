@@ -45,6 +45,7 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 
 ```text
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
+cmd/release-notes/       Format GitHub release descriptions
 cmd/installer/           Print the complete dashboard Linux installer
 installer.go             Embed the allowlisted Linux source at Go build time
 installers/linux/        Shell template and Dockerfile for the one-line install
@@ -67,9 +68,19 @@ The root Go package exports `installer.Linux()`. The [API](https://github.com/sh
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
-## Writing release notes
+## Publishing release notes
 
-Copy the [release template](.github/RELEASE_TEMPLATE.md) into the GitHub release editor. Use [v1.1.1](https://github.com/shady-labs/downbad-agent/releases/tag/v1.1.1) as an example. Replace every placeholder, including the tag in download links. State who needs to upgrade and which builds the dashboard actually installs. Remove unused platform rows and verify each link against the uploaded artifacts and checksum file. Distinguish native tests from cross-builds.
+1. Create a draft on GitHub. Upload the finished binaries, installer and SHA256SUMS before publishing. Use the filenames from the build scripts.
+2. Write any upgrade, signing, breaking change or testing guidance in the description. Leave it blank to use GitHub-generated changes. A custom title is kept.
+3. Publish the release or prerelease. The [workflow](.github/workflows/release-notes.yml) applies the [template](.github/RELEASE_TEMPLATE.md) after publication. It uses the description under **What changed** and lists available platform builds. Check the result before sharing. Later edits and uploads do not trigger another run.
+
+For a local preview use the GitHub CLI and Go from the repository root. This example reads v1.1.1 without updating it.
+
+```sh
+go run ./cmd/release-notes -id 497310466
+```
+
+If Actions is unavailable, get the new release ID with `gh api repos/shady-labs/downbad-agent/releases/tags/TAG --jq .id`. Preview that ID, then add `-apply` to format the published release. Already formatted releases are skipped. Edit them directly for later corrections. A publisher running inside another workflow with GITHUB_TOKEN should invoke the command directly because its events may not trigger another workflow.
 
 ## Building desktop releases
 

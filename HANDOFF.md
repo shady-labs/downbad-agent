@@ -2,9 +2,9 @@
 
 ## Release notes
 
-Use [.github/RELEASE_TEMPLATE.md](.github/RELEASE_TEMPLATE.md) manually for future GitHub releases. This documentation PR refreshes the v1.1.1 write-up without rebuilding published assets or moving its tag. Check the live title, the eight download links and the setup links against the tagged README. Current master includes later dependency updates, so verify v1.1.1 against its published checksums.
+The publication workflow uses cmd/release-notes and .github/RELEASE_TEMPLATE.md from master. Only the formatting job requests contents write. PR previews read v1.1.1. Keep all asset uploads before publication, preserve author notes and avoid inferred upgrade, signing or testing claims. See README for retry instructions.
 
-Local checks passed for Go module verification, vet, race tests, installer syntax, six target builds and cross-compilation of both Windows test binaries. The draft links match all eight release assets and the tagged installation guide. No runtime deployment is needed.
+Passed local vet, race tests, installer syntax, six target builds and Windows test compilation. Previewed all eight v1.1.1 download links without editing the release. The write path was tested with simulated API responses. Confirm the next genuine publication in Actions. No new agent build or API deployment is needed for these docs and tooling.
 
 ## History import
 

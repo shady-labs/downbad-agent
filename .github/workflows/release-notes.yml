@@ -1,0 +1,45 @@
+name: Agent release notes
+on:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - '.github/workflows/release-notes.yml'
+      - '.github/RELEASE_TEMPLATE.md'
+      - 'cmd/release-notes/**'
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: go test ./cmd/release-notes
+      - name: Preview v1.1.1 without editing it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: go run ./cmd/release-notes -id 497310466 > "$RUNNER_TEMP/preview.md"
+
+  format:
+    if: github.event_name == 'release' && github.repository == 'shady-labs/downbad-agent'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          persist-credentials: false
+      - run: go build -o "$RUNNER_TEMP/notes" ./cmd/release-notes
+      - name: Format the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: '"$RUNNER_TEMP/notes" -id "$RELEASE_ID" -apply'

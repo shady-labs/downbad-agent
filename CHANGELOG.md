@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Format published agent releases automatically from the uploaded files and author notes.
+
 - Add a reusable GitHub release template with upgrade guidance, platform downloads and checksum instructions.
 - Refresh agent dependencies in the maintenance update.
 

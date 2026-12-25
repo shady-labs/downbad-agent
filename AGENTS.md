@@ -4,6 +4,8 @@ Keep clients in `cmd/downbad-agent`, the exported Linux bundle in the root insta
 
 Use Go 1.25+. Run the README checks and `sh scripts/build-desktop-agents.sh <fresh-directory>`. Build Linux amd64 and arm64 and compile the Windows tests for both architectures. For installer changes run the Linux package tests and a container report test with a disposable receiver. Record any missing native OS coverage. Verify the tagged archive with a clean module download before API adoption. Do not change published tags or replace legacy assets.
 
+Release formatting lives in `cmd/release-notes`. Preview changes without `-apply` and test partial assets and custom notes. Do not create a test release on the public repository.
+
 Follow the version and compatibility instructions in README.md and HISTORY.md.
 
 This repository owns the native Go agent and installer packaging. The Go API owns registration, claims and report ingestion. Coordinate protocol changes with the API before releasing clients. Preserve deployed paths, service IDs, environment names, token formats and on-disk settings. Never commit credentials, installer codes, private targets or personal samples.
