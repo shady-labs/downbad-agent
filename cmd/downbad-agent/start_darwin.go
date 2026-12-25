@@ -50,7 +50,7 @@ func plistPath(dir string) string {
 	return filepath.Join(dir, "..", "..", "LaunchAgents", labelID+".plist")
 }
 func start(dir string) error {
-	var path, home bytes.Buffer
+	var path, home, diagnostic bytes.Buffer
 	userHome, err := os.UserHomeDir()
 	if err != nil {
 		return err
@@ -61,15 +61,23 @@ func start(dir string) error {
 	if err := xml.EscapeText(&path, []byte(filepath.Join(dir, binaryName))); err != nil {
 		return err
 	}
+	// For loopback CI only, capture startup errors in the private disposable directory.
+	if enrollmentOrigin != "https://cockblock.vercel.app" {
+		diagnostic.WriteString("<key>StandardErrorPath</key><string>")
+		if err = xml.EscapeText(&diagnostic, []byte(filepath.Join(dir, "fixture.log"))); err != nil {
+			return err
+		}
+		diagnostic.WriteString("</string>")
+	}
 	plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>Label</key><string>%s</string>
 <key>ProgramArguments</key><array><string>%s</string><string>run</string></array>
-<key>RunAtLoad</key><true/>
+<key>RunAtLoad</key><true/>%s
 <key>KeepAlive</key><true/>
 <key>ThrottleInterval</key><integer>30</integer>
 <key>EnvironmentVariables</key><dict><key>HOME</key><string>%s</string><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/Applications/Docker.app/Contents/Resources/bin</string></dict>
-</dict></plist>`, labelID, path.String(), home.String())
+</dict></plist>`, labelID, path.String(), diagnostic.String(), home.String())
 	file := plistPath(dir)
 	if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
 		return err
