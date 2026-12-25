@@ -67,6 +67,10 @@ The root Go package exports `installer.Linux()`. The [API](https://github.com/sh
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
+## Writing release notes
+
+Copy the [release template](.github/RELEASE_TEMPLATE.md) into the GitHub release editor. Use [v1.1.1](https://github.com/shady-labs/downbad-agent/releases/tag/v1.1.1) as an example. Replace every placeholder, including the tag in download links. State who needs to upgrade and which builds the dashboard actually installs. Remove unused platform rows and verify each link against the uploaded artifacts and checksum file. Distinguish native tests from cross-builds.
+
 ## Building desktop releases
 
 Use Go 1.25.12 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Publish the desktop binaries and SHA256SUMS under a new version tag in [downbad-agent releases](https://github.com/shady-labs/downbad-agent/releases). For a Windows-only update, publish the two Windows binaries and a checksum file containing their hashes. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
