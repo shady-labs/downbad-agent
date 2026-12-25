@@ -2,6 +2,8 @@
 
 ## Sprint handoff
 
+Follow [team updates](AGENTS.md#team-updates). Lead with the goal and one line per epic across repos. Flag decisions and blockers up front. Keep detailed verification and rollout evidence below the summary or in linked PRs.
+
 Go vet, race tests, four desktop builds, two Linux builds and Windows test compilation passed. Native suites run in CI. VERSION is unchanged. Check the current PR and master runs for final results.
 
 [Sprint epics](https://github.com/orgs/shady-labs/projects/1/views/1) · [All issues](https://github.com/orgs/shady-labs/projects/1/views/2) · [Delivery procedure](AGENTS.md#sprint-delivery)
