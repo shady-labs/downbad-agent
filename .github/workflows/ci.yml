@@ -50,7 +50,7 @@ jobs:
             cat > "$BROWSER" <<'SCRIPT'
           #!/bin/sh
           echo invoked > "$RUNNER_TEMP/browser-launch"
-          exec google-chrome --headless --dump-dom --no-first-run --no-default-browser-check --user-data-dir="$RUNNER_TEMP/browser-profile" "$@" 2>"$RUNNER_TEMP/browser.log"
+          exec google-chrome --headless --no-first-run --no-default-browser-check --user-data-dir="$RUNNER_TEMP/browser-profile" "$@" 2>"$RUNNER_TEMP/browser.log"
           SCRIPT
             chmod 700 "$BROWSER"
             # xdg-open can prefer the MIME handler to BROWSER. Set both on the disposable runner.

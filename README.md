@@ -2,9 +2,22 @@
 
 ## Native browser enrollment
 
+**Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Developers.
+
 For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
 
-Use a private interactive terminal with visible input and output. The agent requests your default browser and shows a fallback link and eight-character code. Only the request ID goes in the link. Linux desktops use xdg-open with the configured HTTP or HTTPS handler. If the browser asks you to complete initial setup, finish it or use the fallback link in another browser. On headless Linux, over SSH or if the browser fails, open that link on a trusted device. Set DOWNBAD_NO_BROWSER=1 to skip automatic launch. Redirected enrollment stops before contacting the service. On error, read the message and press Enter to close. If approval expired before installation, request a fresh code with enroll. Confirm the hostname and OS in your browser, select the workspace, enter the terminal code and approve within five minutes. Only the initiating process receives a single install ticket. The agent checks local service health and waits for the first report. If interrupted, inspect Infrastructure before retrying. Existing installs need no action. Use Add server for Docker discovery or custom private checks. Follow device policy for applications without Apple or Microsoft code signing.
+### Connect from the same computer
+
+1. Start enrollment while signed in to your desktop. Your hostname and operating system go to down bad to begin approval. Linux desktops need xdg-open and a configured browser.
+2. Sign in to the page the agent opens at [down bad](https://cockblock.vercel.app/connect). The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
+3. Verify the computer name and OS, choose the workspace and approve within five minutes. Deny any unfamiliar request. Only the initiating installer receives the installation ticket.
+4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. Use **Add server** for Docker discovery or custom private checks. Follow device policy for applications without Apple or Microsoft code signing.
+
+### No browser, SSH or blocked local check
+
+Use a private interactive terminal. Set `DOWNBAD_NO_BROWSER=1` to skip browser launch. Open the displayed link on a trusted device and enter the eight-character fallback code only if asked. The link contains a request ID. Keep both the code and link out of chat. On Windows, focus the enrollment console and press **C**, then **Ctrl+V** in the approval field. Type the code instead if your clipboard is shared. On other platforms select the standalone code or type it directly.
+
+When an assistant redirects input or output, desktop approval still works without typing into the terminal. No code or link is printed to redirected streams. If the browser cannot open or asks for a code, cancel that attempt and run `enroll` in a private interactive terminal. Check Infrastructure first if approval already happened.
 
 **Signing boundary** — Keep agent-release limited to master with required reviewer approval. Store the release seed and matching public verification variable only in this environment. Check the branch policy and reviewer before every version bump. Distribute the public key independently.
 

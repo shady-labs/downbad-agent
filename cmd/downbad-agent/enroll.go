@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -20,9 +21,12 @@ var enrollmentOrigin = "https://cockblock.vercel.app"
 
 type approval struct {
 	ID, Code, Verifier, State, Install string
+	Desktop                            bool
 }
 
 var (
+	errTerminal     = errors.New("use a private interactive terminal to run enroll again with a fallback code")
+	errBadRequest   = errors.New("unsupported enrollment request")
 	machineName     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`)
 	requestID       = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 	privateCode     = regexp.MustCompile(`^[A-F0-9]{8}$`)
@@ -31,15 +35,16 @@ var (
 )
 
 type setup struct {
-	origin   string
-	out      io.Writer
-	interval time.Duration
-	install  func(string, string) error
-	running  func() bool
-	open     func(string) error
+	origin     string
+	out        io.Writer
+	interval   time.Duration
+	install    func(string, string) error
+	running    func() bool
+	open       func(string) error
+	unattended bool
 }
 
-func (s setup) post(ctx context.Context, action string, body map[string]string) (approval, error) {
+func (s setup) post(ctx context.Context, action string, body map[string]any) (approval, error) {
 	var result approval
 	data, err := json.Marshal(body)
 	if err != nil {
@@ -57,6 +62,8 @@ func (s setup) post(ctx context.Context, action string, body map[string]string) 
 	defer res.Body.Close()
 	switch res.StatusCode {
 	case 200:
+	case 400:
+		return result, errBadRequest
 	case 403:
 		return result, errors.New("enrollment disabled or access changed")
 	case 404:
@@ -73,31 +80,106 @@ func (s setup) post(ctx context.Context, action string, body map[string]string) 
 	return result, nil
 }
 
+func showApproval(out io.Writer, name, origin, code, link string, shortcut bool) {
+	fmt.Fprintf(out, "\ndown bad  /  %s (%s)\n\n", name, runtime.GOOS)
+	fmt.Fprintln(out, "Choose a workspace in your browser and connect this machine.")
+	fmt.Fprintln(out, "Fallback code (only if requested)")
+	fmt.Fprintf(out, "%s\n\n", code)
+	if shortcut {
+		fmt.Fprintln(out, "Press C to copy the code. Paste in your browser with Ctrl+V.")
+	}
+	fmt.Fprintf(out, "Enter it only at %s within 5 minutes.\n", origin)
+
+	fmt.Fprintln(out, "Keep this code private and out of chat.")
+	fmt.Fprintln(out, "\nNo browser tab? Open this link on a trusted device:")
+	fmt.Fprintln(out, link)
+	fmt.Fprintln(out)
+}
+
+func copyVerificationCode(out io.Writer, code string, copyText func(string) error) {
+	if !privateCode.MatchString(code) || copyText(code) != nil {
+		fmt.Fprintln(out, "Copy unavailable. Type the eight characters into the browser.")
+		return
+	}
+	fmt.Fprintln(out, "Code copied. Paste with Ctrl+V in the approval field.")
+}
+
 func (s setup) connect(ctx context.Context, name string) error {
 	if !machineName.MatchString(name) {
 		return errors.New("unsupported computer name. Use manual enrollment")
 	}
-	start, err := s.post(ctx, "start", map[string]string{"client": "machine", "access": "enroll", "name": name, "platform": runtime.GOOS})
+	body := map[string]any{"client": "machine", "access": "enroll", "name": name, "platform": runtime.GOOS}
+	var desktop *desktopProof
+	if s.open != nil {
+		desktop, _ = newDesktopProof()
+		if desktop != nil {
+			defer desktop.close()
+			body["port"] = desktop.listener.Addr().(*net.TCPAddr).Port
+			body["challenge"] = desktop.challenge()
+		}
+	}
+	if s.unattended && desktop == nil {
+		return errTerminal
+	}
+	start, err := s.post(ctx, "start", body)
+	// Old servers reject unknown fields before creating a request. Never
+	// repeat a start after a timeout, redirect or ambiguous server failure.
+	legacy := desktop != nil && errors.Is(err, errBadRequest)
+	if legacy {
+		desktop.close()
+		if s.unattended {
+			return errTerminal
+		}
+		delete(body, "port")
+		delete(body, "challenge")
+		start, err = s.post(ctx, "start", body)
+	}
 	if err != nil {
 		return err
 	}
 	if !requestID.MatchString(start.ID) || !privateCode.MatchString(start.Code) || !verifierPattern.MatchString(start.Verifier) {
 		return errors.New("invalid browser request")
 	}
-	link := s.origin + "/app#developers?request=" + start.ID
-	fmt.Fprintf(s.out, "Connect %s (%s) to down bad\\n\\n    VERIFICATION CODE    %s\\n\\nKeep this code private. Enter it only on %s.\\nSelect the workspace and approve installation within five minutes.\\nIf no tab opens, use this link in a trusted browser:\\n%s\\n", name, runtime.GOOS, start.Code, s.origin, link)
+	link := s.origin + "/connect#request=" + start.ID
+	if legacy {
+		link = s.origin + "/app#developers?request=" + start.ID
+	}
+	if start.Desktop {
+		if desktop == nil || legacy {
+			return errors.New("unexpected desktop enrollment")
+		}
+		desktop.serve(s.origin, start.ID)
+	} else {
+		desktop.close()
+		if s.unattended {
+			return errTerminal
+		}
+	}
+	var shortcut <-chan time.Time
+	if !s.unattended && runtime.GOOS == "windows" && s.out == os.Stdout && terminal(os.Stdin) && terminal(os.Stdout) {
+		keys := time.NewTicker(100 * time.Millisecond)
+		defer keys.Stop()
+		shortcut = keys.C
+	}
+	if !s.unattended {
+		showApproval(s.out, name, s.origin, start.Code, link, shortcut != nil)
+	} else {
+		fmt.Fprintln(s.out, "Choose the workspace in your browser. If prompted for a code, cancel and retry in a private terminal.")
+	}
 	var opened <-chan error
 	if s.open != nil {
-		fmt.Fprintln(s.out, "Requesting your default browser…")
+		fmt.Fprintln(s.out, "Opening your browser…")
 		done := make(chan error, 1)
 		opened = done
 		go func() { done <- s.open(link) }()
 	}
 	fmt.Fprintln(s.out, "Waiting for your browser approval…")
 	nextUpdate := time.Now().Add(30 * time.Second)
-	poll := map[string]string{"client": "machine", "id": start.ID, "verifier": start.Verifier}
+	poll := map[string]any{"client": "machine", "id": start.ID, "verifier": start.Verifier}
 	deadline := time.Now().Add(5 * time.Minute)
 	installed := false
+	pollTimer := time.NewTimer(s.interval)
+	defer pollTimer.Stop()
 	for time.Now().Before(deadline) {
 		select {
 		case <-ctx.Done():
@@ -105,10 +187,18 @@ func (s setup) connect(ctx context.Context, name string) error {
 		case err := <-opened:
 			opened = nil
 			if err != nil {
+				if s.unattended {
+					return errTerminal
+				}
 				fmt.Fprintln(s.out, "Browser unavailable. Open the link above manually to continue.")
 			}
 			continue
-		case <-time.After(s.interval):
+		case <-shortcut:
+			if copyRequested() {
+				copyVerificationCode(s.out, start.Code, copyCode)
+			}
+			continue
+		case <-pollTimer.C:
 		}
 		if !time.Now().Before(deadline) {
 			break
@@ -121,11 +211,18 @@ func (s setup) connect(ctx context.Context, name string) error {
 			fmt.Fprintf(s.out, "%s (%s remaining)…\n", phase, time.Until(deadline).Round(time.Second))
 			nextUpdate = time.Now().Add(30 * time.Second)
 		}
+		if installed && start.Desktop && s.running() {
+			poll["progress"] = "running"
+		}
 		result, err := s.post(ctx, "poll", poll)
 		if err != nil {
 			return err
 		}
+		pollTimer.Reset(s.interval)
 		if installed {
+			if result.State == "failed" {
+				return errors.New("installation failed. Check Infrastructure and local service status")
+			}
 			if result.State == "reported" && s.running() {
 				fmt.Fprintf(s.out, "Connected. Agent running and first report confirmed.\n%s/app#infrastructure\n", s.origin)
 				return nil
@@ -141,11 +238,19 @@ func (s setup) connect(ctx context.Context, name string) error {
 		case "deny":
 			return errors.New("request denied. Nothing installed")
 		case "install":
+			desktop.close()
+			shortcut = nil
 			if !ticketPattern.MatchString(result.Install) {
 				return errors.New("invalid enrollment ticket")
 			}
 			fmt.Fprintln(s.out, "Approved. Installing host metrics only.")
 			if err = s.install(s.origin, result.Install); err != nil {
+				if start.Desktop {
+					poll["progress"] = "failed"
+					notify, cancel := context.WithTimeout(ctx, 4*time.Second)
+					_, _ = s.post(notify, "poll", poll)
+					cancel()
+				}
 				return fmt.Errorf("installation stopped. Check Infrastructure before retrying: %w", err)
 			}
 			installed = true
@@ -162,11 +267,12 @@ func (s setup) connect(ctx context.Context, name string) error {
 }
 
 func enrollHost() (result error) {
-	// Only disposable, loopback-linked test binaries use captured synthetic codes.
-	if enrollmentOrigin == "https://cockblock.vercel.app" {
-		if !terminal(os.Stdout) || !terminal(os.Stdin) {
-			return errors.New("enroll needs a private interactive terminal. Launch visibly without redirecting input or output")
-		}
+	interactive := terminal(os.Stdout) && terminal(os.Stdin)
+	browser := os.Getenv("DOWNBAD_NO_BROWSER") != "1" && desktopAvailable()
+	if !interactive && !browser {
+		return errTerminal
+	}
+	if interactive {
 		defer func() {
 			if result != nil {
 				fmt.Fprintf(os.Stdout, "Setup stopped: %v\nCheck Infrastructure before retrying. Press Enter to close.\n", result)
@@ -186,8 +292,8 @@ func enrollHost() (result error) {
 		return err
 	}
 	short, _, _ := strings.Cut(name, ".")
-	s := setup{enrollmentOrigin, os.Stdout, 3 * time.Second, installHost, hostRunning, openBrowser}
-	if os.Getenv("DOWNBAD_NO_BROWSER") == "1" {
+	s := setup{origin: enrollmentOrigin, out: os.Stdout, interval: 3 * time.Second, install: installHost, running: hostRunning, open: openBrowser, unattended: !interactive}
+	if !browser {
 		s.open = nil
 	}
 	return s.connect(context.Background(), short)
