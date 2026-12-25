@@ -1,6 +1,12 @@
 # down bad agent
 
-**Signing boundary** — Before bumping VERSION, restrict the GitHub `agent-release` environment to protected master releases with a required reviewer. Scope the signing secret and matching public verification variable to that environment only. Never use a repository-wide signing secret. No production signing material is configured by this change.
+## Native browser enrollment
+
+For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
+
+Use a private visible terminal. Confirm the hostname and OS in your browser, select the workspace, enter the terminal code and approve within five minutes. Only the initiating process receives a single install ticket. The agent checks local service health and waits for the first report. If interrupted, inspect Infrastructure before retrying. Existing installs need no action. Use Add server for Docker discovery or custom private checks. Follow device policy for applications without Apple or Microsoft code signing.
+
+**Signing boundary** — Keep agent-release limited to master with required reviewer approval. Store the release seed and matching public verification variable only in this environment. Check the branch policy and reviewer before every version bump. Distribute the public key independently.
 
 ## Working on a sprint
 

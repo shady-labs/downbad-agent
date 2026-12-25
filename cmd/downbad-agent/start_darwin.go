@@ -89,3 +89,25 @@ func stop(dir string) error {
 	}
 	return nil
 }
+
+func preflightHost() error {
+	if os.Getuid() == 0 {
+		return errors.New("run enroll as the signed-in Mac user without sudo")
+	}
+	dir, err := agentDir()
+	if err != nil {
+		return err
+	}
+	if exec.Command("/bin/launchctl", "print", domain()).Run() != nil {
+		return errors.New("sign in to the Mac desktop before enrolling")
+	}
+	if exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Run() == nil {
+		return errors.New("agent already registered")
+	}
+	return ensureAbsent(dir, plistPath(dir))
+}
+
+func hostRunning() bool {
+	data, err := exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Output()
+	return err == nil && bytes.Contains(data, []byte("state = running"))
+}

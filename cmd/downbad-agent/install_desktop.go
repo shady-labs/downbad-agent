@@ -133,6 +133,23 @@ func removeLocalConfig(dir string) error {
 	return nil
 }
 
+func installHost(origin, code string) error {
+	dir, err := agentDir()
+	if err != nil {
+		return err
+	}
+	return install(dir, enrollment{Origin: origin, Code: code})
+}
+
+func ensureAbsent(paths ...string) error {
+	for _, path := range paths {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			return errors.New("existing installation or inaccessible path. Check Infrastructure first")
+		}
+	}
+	return nil
+}
+
 func main() {
 	log.SetFlags(0)
 	dir, err := agentDir()
@@ -140,9 +157,11 @@ func main() {
 		log.Fatal(err)
 	}
 	if len(os.Args) != 2 {
-		log.Fatal("Usage: downbad-agent install | start | run | uninstall")
+		log.Fatal("Usage: downbad-agent enroll | install | start | run | uninstall")
 	}
 	switch os.Args[1] {
+	case "enroll":
+		err = enrollHost()
 	case "install":
 		var e enrollment
 		e, err = parseInput(os.Stdin)
