@@ -17,7 +17,7 @@ import (
 	"github.com/shady-labs/downbad-agent/internal/agentrelease"
 )
 
-const migrationTarget = "v1.4.0"
+const migrationTarget = "v1.5.0"
 
 // Mirror the API. Reading the policy or posting a helper status must never
 // advance the last report or certify a version that has not reported.
@@ -101,7 +101,7 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	old := publishedFixture(t, ctx, "v1.3.2", "1cc30aa9916125e3a0e5e4ff86b6c7daca6c000b6d0bf0899f52593c15551dc0")
-	target := publishedFixture(t, ctx, migrationTarget, "0c81e3746c216debdc5db6b00ab54038994c16f1609244998d0050b6657e7ca0")
+	target := publishedFixture(t, ctx, migrationTarget, "7052c4f476d39b27c2c59bd63da06b10e5f28b9e9c84ffae721167279d16883e")
 	helper := filepath.Join(t.TempDir(), agentrelease.Binary(runtime.GOOS, runtime.GOARCH))
 	if err := os.WriteFile(helper, target, 0700); err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	if before.Version != "" || before.ReportedAt <= 0 {
 		t.Fatal("missing headerless legacy report")
 	}
-	t.Log("verified signed v1.3.2 and v1.4.0 assets and accepted an authenticated headerless v1.3.2 report")
+	t.Log("verified signed v1.3.2 and v1.5.0 assets and accepted an authenticated headerless v1.3.2 report")
 	out, err := exec.CommandContext(ctx, helper, "updates", "enable").CombinedOutput()
 	if err != nil || !bytes.Contains(out, []byte("Updated agent and verified the first report: "+migrationTarget)) {
 		t.Fatalf("published updates enable did not confirm migration: %v", err)
@@ -178,5 +178,5 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	if err != nil || !publishedSchedulerPresent() || !state.Managed || state.Current != migrationTarget || state.Pending != "" || state.Failed != "" {
 		t.Fatal("missing schedule or unexpected migration journal")
 	}
-	t.Log("published updates enable verified v1.4.0, active scheduler, original identity and fresh reporting")
+	t.Log("published updates enable verified v1.5.0, active scheduler, original identity and fresh reporting")
 }
