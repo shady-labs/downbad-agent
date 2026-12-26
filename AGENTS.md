@@ -49,6 +49,10 @@ This repository owns the native Go agent and installer packaging. The Go API own
 
 Use a short-lived branch from master and a pull request. Keep master protected against direct pushes, deletion and force pushes. Update README.md, HANDOFF.md and CHANGELOG.md before each push. Record tests, release status and follow-up. Use synthetic local fixtures and keep actual monitoring off production during tests. Run go vet and race tests and cross-build supported systems. Publish immutable release assets and preserve old downloads. This repository has no Vercel or database deployment.
 
+## Target verification
+
+Resolve the intended host before an installation. Require an existing authorized session and independent host evidence for remote machines. Keep the optional source preflights read-only. Exercise hostname mismatch, existing service, missing prerequisites, SSH consent and denial, redirected output refusal and an authenticated report. A monitor is not evidence of an enrolled machine. Keep links and alert settings in the dashboard.
+
 ## Browser enrollment
 
 Keep monitoring independent of MCP authorization. Require explicit browser approval for the chosen workspace even after a valid local proof. Bind a short-lived listener only to 127.0.0.1 on an OS-assigned port. Validate Host, Origin, request ID, method and custom header. Keep codes, proofs, verifiers and tickets out of URLs, redirected output and logs. Preserve the interactive fallback for SSH and older servers.

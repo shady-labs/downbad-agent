@@ -2,6 +2,31 @@
 
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
+## Choose the target first
+
+> Set up monitoring for me using https://cockblock.vercel.app/get-started.md
+
+Choose a computer, a remote server or cloud VM, a website or API, or a project. A monitor checks a service. An enrolled server supplies metrics in **Infrastructure**. For both, confirm the service target separately and link the existing records from the dashboard. A working URL check says nothing about whether a server is enrolled.
+
+### Remote server or cloud VM
+
+1. Confirm the intended environment and machine with the operator. For AWS, Google Cloud or Azure, match the account or project, region, and instance ID in trusted inventory. An instance label, public DNS name or host prompt alone can be ambiguous.
+2. Open an existing authorized session on the target, for example SSH or Session Manager. Verify its OS, CPU architecture and hostname against trusted records. If the assistant runs in a sandbox or on your laptop, keep the install on the remote machine. Do not share keys or approval codes.
+3. Inspect the service on that host and the matching workspace. If a reporter already exists, verify its last report or diagnose it in place. An entry only in Monitors does not justify rerunning an installer. Check the server ID and account, including other authorized workspaces, first.
+4. For a new server, review what the [installer](#native-browser-enrollment) collects and the [updater](#agent-updates) permissions. After approval use the verified executable on the target. Keep the terminal private and interactive. Use the [headless fallback](#no-browser-ssh-or-blocked-local-check) from your trusted browser. New users can create an account. Returning users sign in with their passkey. Verify the expected **short** hostname, OS and workspace before approving.
+5. Confirm the service and a fresh sample in Infrastructure. Check each approved endpoint separately. For a confirmed relationship choose **Linked monitors → Link monitor** for the existing service, or **Linked servers → Link server** on the monitor. Linking leaves checks, registration and visibility intact. Review resource alerts separately.
+
+### Optional read-only target check
+
+Run from a trusted checkout on the target using an independently known OS hostname. Replace the example with the exact name, including any domain suffix the OS reports. Neither script installs anything, authenticates to a provider, opens a browser or reads agent credentials.
+
+| Target | Command |
+| --- | --- |
+| Linux or macOS | `sh scripts/check-target.sh example-host` |
+| Windows where policy permits scripts | `.\scripts\check-target.ps1 -ExpectedHostName example-host` |
+
+Exit 0 means the hostname matched and the script found no standard local install. It does not establish cloud identity or permission to install. Exit 2 means a target mismatch, 3 signals an existing service or files, and 4 means prerequisites or local state need attention. Stop on any error. On Linux use the intended local Docker context and operator. The check looks only for the standard container, common installation files and the supported native layout. Custom service paths and other users' installations can be invisible. On a restricted Windows PC compare the computer name and check Windows Services for DownBadAgent yourself. Keep execution policy unchanged. These optional source scripts are separate from the signed v1.4.0 downloads.
+
 ## Agent updates
 
 **Already connected?** Open [Infrastructure](https://overline-pilot.vercel.app/app#infrastructure), select the existing server, expand **Agent updates**, choose its OS and copy the enable command. Run it once on that machine. This upgrades the running agent now, preserves enrollment, checks and server history, and schedules future updates. Expect a brief reporting gap. Do not add another server or rerun enrollment. Machines without a version may be running a legacy client.
@@ -42,9 +67,9 @@ For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or 
 ### Connect from the same computer
 
 1. Start enrollment while signed in to your desktop. Your hostname and operating system go to down bad to begin approval. Linux desktops need xdg-open and a configured browser.
-2. Sign in to the page the agent opens at [down bad](https://cockblock.vercel.app/connect). The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
+2. Check that the installer opened `https://overline-pilot.vercel.app/connect` before creating an account or signing in. Continue in the original tab so the pending request stays attached. The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
 3. Verify the computer name and OS, choose the workspace and approve within five minutes. Deny any unfamiliar request. Only the initiating installer receives the installation ticket.
-4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. Use **Add server** for Docker discovery or custom private checks. Follow device policy for applications without Apple or Microsoft code signing.
+4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. For a new server requiring Docker discovery or custom private checks, use **Add server** instead of this flow. For an existing server review its current coverage before changing local settings. Follow device policy for applications without Apple or Microsoft code signing.
 
 ### No browser, SSH or blocked local check
 
@@ -139,7 +164,7 @@ cmd/installer/           Print the complete dashboard Linux installer
 installer.go             Embed the allowlisted Linux source at Go build time
 installers/linux/        Shell template and Dockerfile for the one-line install
 Dockerfile               Build the Linux image directly from this checkout
-scripts/                 Cross-build desktop release files and SHA256SUMS
+scripts/                 Read-only target checks and desktop release builds
 HISTORY.md               Original and filtered Git commit IDs
 ```
 
