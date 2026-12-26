@@ -1,5 +1,9 @@
 # down bad agent handoff
 
+## Published migration verification
+
+Use the [hosted release check](README.md#verify-the-published-migration) to rehearse the v1.3.2 → v1.4.0 transition. Confirm the subtest ran and passed on all three hosted operating systems. The old binary runs in the existing disposable supervisor with its original synthetic credential. Only accepted reports set the receiver's version and timestamp. For another release pair, independently verify both signed bundles and update the pinned manifest hashes and expected metadata in `cmd/downbad-agent/published_migration_test.go`. Leave production and published tags untouched.
+
 ## Agent lifecycle · v1.4.0
 
 Deploy the compatible API with migration 016 first. Confirm inventory and policy compatibility with headerless clients. Run the [host update guide](README.md#agent-updates) on supported layouts. The scheduled helper and monitoring service use the existing enrollment. The five-file Linux build only reports. Keep browser authorization, tokens, checks and offline agentctl separate. The Windows scheduled task needs a protected directory. Docker maintenance runs under the original operator. Only the original installer layout and the documented custom native unit are supported.

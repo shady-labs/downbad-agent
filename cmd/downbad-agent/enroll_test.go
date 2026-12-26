@@ -147,7 +147,10 @@ func TestHostedMachine(t *testing.T) {
 		t.Fatal(err)
 	}
 	var claims, requests, reports, attempts, visits, polls, port atomic.Int32
-	var proofOK, runningOK, manualStarted, refuse, scheduled atomic.Bool
+	var proofOK, runningOK, manualStarted, refuse atomic.Bool
+	var host hostedReceiver
+	host.last.Store(&policy{})
+	host.status.Store(&updateState{})
 	var challenge atomic.Value
 	profile := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
@@ -171,7 +174,7 @@ if (location.hash === "#request=%s") {
 		}
 		if r.URL.Path == "/v1/agent/updates" && r.Header.Get("Authorization") == "Bearer "+token {
 			if r.Method == "GET" {
-				json.NewEncoder(w).Encode(policy{Version: agentVersion, ReportedAt: time.Now().UnixMilli()})
+				json.NewEncoder(w).Encode(host.last.Load())
 				return
 			}
 			var state updateState
@@ -179,7 +182,7 @@ if (location.hash === "#request=%s") {
 				w.WriteHeader(400)
 				return
 			}
-			scheduled.Store(state.Managed)
+			host.status.Store(&state)
 			w.WriteHeader(204)
 			return
 		}
@@ -261,13 +264,14 @@ if (location.hash === "#request=%s") {
 			fmt.Fprint(w, token)
 		case "/v1/agent/report":
 			attempts.Add(1)
-			var header struct{ Version, Kind string }
-			if json.Unmarshal([]byte(r.Header.Get("Downbad-Agent")), &header) != nil || header.Version != agentVersion || header.Kind == "" {
-				t.Error("agent metadata missing")
-			}
 			var data sample
 			if r.Header.Get("Authorization") != "Bearer "+token || json.NewDecoder(r.Body).Decode(&data) != nil || data.Memory == 0 || data.Cores == 0 || data.OS != runtime.GOOS {
 				w.WriteHeader(400)
+				return
+			}
+			if !host.acceptReport(r.Header.Get("Downbad-Agent")) {
+				t.Error("unexpected agent metadata")
+				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
 			reports.Add(1)
@@ -345,7 +349,7 @@ if (location.hash === "#request=%s") {
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {
 		t.Error("repeat enrollment was not blocked")
 	}
-	if !scheduled.Load() {
+	if !host.status.Load().Managed {
 		t.Fatal("host update scheduler did not register")
 	}
 	// Exercise actual service replacement and recovery on disposable runners.
@@ -392,6 +396,14 @@ if (location.hash === "#request=%s") {
 		}
 		t.Log("scheduler, forced health rejection, restoration, activation and fresh reporting passed")
 	}()
+	if strings.HasPrefix(os.Getenv("GITHUB_HEAD_REF"), "test/published-migration") || os.Getenv("DOWNBAD_VERIFY_PUBLISHED_MIGRATION") == "1" {
+		t.Run("PublishedMigration", func(t *testing.T) {
+			host.verifyPublishedMigration(t, file, receiver.URL, token)
+			if claims.Load() != 1 || requests.Load() != 1 {
+				t.Error("migration attempted another enrollment")
+			}
+		})
+	}
 	var remove *exec.Cmd
 	if runtime.GOOS == "linux" {
 		if err := exec.Command(file, "updates", "disable").Run(); err != nil {
