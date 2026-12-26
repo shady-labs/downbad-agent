@@ -1,5 +1,11 @@
 # down bad agent handoff
 
+## Agent lifecycle · v1.4.0
+
+Deploy the compatible API with migration 016 first. Confirm inventory and policy compatibility with headerless clients. Run the [host update guide](README.md#agent-updates) on supported layouts. The scheduled helper and monitoring service use the existing enrollment. The five-file Linux build only reports. Keep browser authorization, tokens, checks and offline agentctl separate. The Windows scheduled task needs a protected directory. Docker maintenance runs under the original operator. Only the original installer layout and the documented custom native unit are supported.
+
+The independent source review found cleanup, native ownership and policy timing issues. These were corrected and rechecked. Disposable Docker receivers accepted both headerless and versioned samples. Local vet, race, cross-builds and release plan checks passed. The release gate includes vet, race, cross-builds, manifest and POSIX bootstrap tamper tests, disposable native activation and forced health rejection, and an independent review. Require all current hosted jobs and protected publication approval. Verify the tag, all nine uploaded files, manifest signature and clean module before pinning downstream. Forward Downbad-Agent on reports before enabling dashboard migration. Verify v1.4.0 downloads with both dashboard themes. For regressions pause automatic updates, keep healthy agents reporting, revert distribution pins together and ship a higher signed fix. Never repoint a published tag. Older agents stay unmanaged until the local command runs.
+
 ## Go maintenance · v1.3.2 candidate
 
 Go 1.27.5 is pinned in go.mod and both Docker builders. CI reads go.mod. The official Alpine image index includes Linux amd64 and arm64. No protocol, reporting, service or dependency changes. Existing deployments stay on their installed build.

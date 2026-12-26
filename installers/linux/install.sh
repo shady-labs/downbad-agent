@@ -1,5 +1,36 @@
 #!/bin/sh
 # Served by /install.sh with the build inputs embedded. Run the dashboard command.
+# Verify the host helper independently of the running container. The private
+# scratch directory and the release key come from this signed installer.
+setup_host_updates() (
+  unset OVERLINE_CODE OVERLINE_TOKEN OVERLINE_CHECKS token
+  tag='@AGENT_VERSION@'
+  case "$(uname -m)" in
+    x86_64|amd64) arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) exit 1 ;;
+  esac
+  binary="downbad-agent-linux-$arch"
+  cd "$scratch" || exit 1
+  for asset in SHA256SUMS SHA256SUMS.sig "$binary"; do
+    curl -qfsSL --proto '=https' --proto-redir '=https' --max-time 90 --max-filesize 67108864 \
+      "https://github.com/shady-labs/downbad-agent/releases/download/$tag/$asset" -o "$asset" || exit 1
+  done
+  cat >public.pem <<'DOWNBAD_PUBLIC'
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEANGtk7y4nPrziWr48Qk5ur/PPiY+gLv2p1xixeSMsLLs=
+-----END PUBLIC KEY-----
+DOWNBAD_PUBLIC
+  base64 -d <SHA256SUMS.sig >signature || exit 1
+  printf 'downbad-agent\n%s\n' "$tag" >message || exit 1
+  cat SHA256SUMS >>message || exit 1
+  openssl pkeyutl -verify -pubin -inkey public.pem -rawin -in message -sigfile signature >/dev/null || exit 1
+  expected=$(awk -v file="$binary" '$2==file {print $1}' SHA256SUMS) || exit 1
+  [ "$expected" = "$(sha256sum "$binary" | cut -d ' ' -f1)" ] && [ "${#expected}" = 64 ] || exit 1
+  chmod 700 "$binary" || exit 1
+  "./$binary" updates setup
+)
+
 install_overline() {
   set -eu
   umask 077
@@ -92,6 +123,13 @@ SNAPSHOT
     if ! grep -q '# overline-docker$' "$scratch/cron"; then
       echo '* * * * * sh "$HOME/.overline/snapshot" # overline-docker' >> "$scratch/cron"
       crontab "$scratch/cron"
+    fi
+  fi
+  if [ "${DOWNBAD_AUTO_UPDATE:-1}" != 0 ]; then
+    if setup_host_updates; then
+      echo 'Stable updates scheduled. Manage automatic updates in Infrastructure.'
+    else
+      echo 'Monitoring is installed. Use Enable updates in Infrastructure to finish scheduling updates.' >&2
     fi
   fi
   echo 'Agent started. Check Infrastructure for the first report or run docker logs overline-agent.'

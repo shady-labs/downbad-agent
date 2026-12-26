@@ -3,3 +3,4 @@
 !cmd/downbad-agent/main.go
 !cmd/downbad-agent/services.go
 !cmd/downbad-agent/report.go
+!VERSION

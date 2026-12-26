@@ -44,7 +44,7 @@ func installHost(origin, code string) error {
 	}
 	c := exec.Command("/bin/sh", "-s")
 	c.Stdin = strings.NewReader(script)
-	c.Env = append(os.Environ(), "OVERLINE_URL="+origin, "OVERLINE_CODE="+code, "OVERLINE_DOCKER=0", "OVERLINE_CHECKS=")
+	c.Env = append(os.Environ(), "OVERLINE_URL="+origin, "OVERLINE_CODE="+code, "DOWNBAD_AUTO_UPDATE=0", "OVERLINE_DOCKER=0", "OVERLINE_CHECKS=")
 	c.Stdout = os.Stdout
 	c.Stderr = os.Stderr
 	return c.Run()

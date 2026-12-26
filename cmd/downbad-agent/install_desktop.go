@@ -151,6 +151,12 @@ func ensureAbsent(paths ...string) error {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "updates" && lifecycleCommand != nil {
+		if err := lifecycleCommand(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	log.SetFlags(0)
 	dir, err := agentDir()
 	if err != nil {
@@ -167,6 +173,9 @@ func main() {
 		e, err = parseInput(os.Stdin)
 		if err == nil {
 			err = install(dir, e)
+			if err == nil {
+				setupUpdates()
+			}
 		}
 	case "run":
 		var c config
@@ -182,6 +191,11 @@ func main() {
 			err = start(dir)
 		}
 	case "uninstall":
+		if _, statErr := os.Lstat(filepath.Join(dir, "updates")); !os.IsNotExist(statErr) {
+			if statErr != nil || lifecycleCommand == nil || lifecycleCommand([]string{"disable"}) != nil {
+				log.Fatal("Could not stop update checks. Wait for active updates to finish and retry before removing this installation.")
+			}
+		}
 		err = uninstall(dir)
 	default:
 		log.Fatal("Unknown command")
