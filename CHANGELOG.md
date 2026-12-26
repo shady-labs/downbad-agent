@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exercise upgrades from the published v1.3.2 agent to signed v1.5.0 on disposable Windows, macOS and Linux hosts.
+
 ## v1.5.0
 
 - On Windows, macOS and Linux, review one public endpoint and host together using **Connect & monitor**. An existing reporter can add uptime coverage from Infrastructure without another enrollment.
