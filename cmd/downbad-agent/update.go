@@ -316,10 +316,7 @@ func manageUpdates(args []string) error {
 		if err = h.save(s); err != nil {
 			return err
 		}
-		if origin, token, e := h.connect(); e == nil {
-			_ = lifecycleState(origin, token, updateState{Kind: h.kind, State: "idle", Managed: false})
-		}
-		fmt.Println("Automatic update checks disabled on this machine.")
+		fmt.Println(disableReceipt(h, lifecycleState))
 		return nil
 	}
 	if !s.Managed && command != "setup" && command != "enable" {

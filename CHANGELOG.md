@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Align enrollment instructions with the server and public check choices.
+
+## v1.5.1
+
+- Explain whether a failed installation left local files or a service. Keep platform errors private.
+- Warn when disabling automatic updates succeeded locally but dashboard sync could not be confirmed.
+
 - On opening, reopening or pushing to a PR, warn when the handoff, README or changelog lacks an update.
 
 - Add a shared PR handoff for ongoing work, pending checks and decisions across repos.
