@@ -2,6 +2,25 @@
 
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
+## Agent updates
+
+**Already connected?** Open [Infrastructure](https://overline-pilot.vercel.app/app#infrastructure), select the existing server, expand **Agent updates**, choose its OS and copy the enable command. Run it once on that machine. This upgrades the running agent now, preserves enrollment, checks and server history, and schedules future updates. Expect a brief reporting gap. Do not add another server or rerun enrollment. Machines without a version may be running a legacy client.
+
+**New installations** from v1.4.0 schedule signed stable updates by default. To opt out locally, set `DOWNBAD_AUTO_UPDATE=0` in the install process environment. For Docker with a piped shell command set it on the receiving shell. Check Infrastructure after setup. A missing scheduler leaves monitoring running and requires local setup to enable updates.
+
+| Target | Run as | Update schedule |
+| --- | --- | --- |
+| Windows | Administrator in PowerShell | DownBadAgentUpdates runs as SYSTEM. The reporting service stays on Local Service. |
+| macOS | Signed-in desktop user without sudo | A separate LaunchAgent runs during your login session. |
+| Linux with Docker | Original Docker operator with an owner-controlled home (no group or other write access) | User systemd timer during the user session or active cron fallback. The shell bootstrap needs curl and OpenSSL 3. The reporter has no Docker socket. |
+| Custom Linux service | Root, only for downbad-agent.service running the root-owned /opt/downbad-agent/overline-agent (0755) with OVERLINE_URL and OVERLINE_TOKEN in its environment | System timer. Append `linux` after each updates subcommand. Other layouts require manual maintenance. |
+
+The scheduler reads policy every five minutes while available. It normally checks GitHub every six hours. **Check now** requests an earlier check. Automatic application is spread across the next 24 hours after discovery and respects the optional UTC window, including overnight windows of at least five minutes. A sleeping or offline machine catches up when its scheduler runs again. Leave the pin blank for the latest stable release or choose the installed or a newer stable version. Manual mode keeps checking. Its local apply command performs an immediate update outside the automatic window.
+
+The host accepts only a stable version from this repository, verifies the signed version and SHA-256 for its exact platform, stages the replacement, and waits for the running service and a fresh accepted report for that version. If startup or reporting fails, it attempts to restore the previous installation. Investigate a rollback or failure before retrying. An unavailable API or unverifiable download stops the update. A dashboard user cannot supply a shell command, download URL or signing key.
+
+From a verified host executable, use `updates enable` for the one-time migration, `updates check` for inspection, `updates apply` for immediate application or `updates disable` to remove the local schedule. Windows and macOS uninstall also remove the schedule. For managed Docker installs run `"$HOME/.overline/updates/updater" updates disable` **before** removing the container. On managed native Linux run `/opt/downbad-agent/updates/updater updates disable linux` as root before removing the service. Avoid concurrent package maintenance.
+
 ## Go maintenance · v1.3.2
 
 Windows, macOS and Linux builds use Go 1.27.5. Both Linux Docker builds pin the same multi-architecture Go image. You only need Go if building from source. Existing machines keep reporting on their installed version. To adopt the new build, use [verified updates](#verified-agent-updates) without enrolling again. Report fields, installation paths and credentials stay the same.
@@ -45,7 +64,7 @@ Choose an epic for a coordinated release or pick an unblocked child issue to con
 
 ## Continuous integration
 
-[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native tests run on Linux, Windows and [standard Intel macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`macos-26-intel`) to avoid the hosted Apple silicon queue. Linux also rehearses the six builds, including Darwin arm64, and release notes. A cross-build does not exercise a native Apple silicon runtime. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Existing installs and API and dashboard pins stay unchanged.
+[GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native tests run on Linux, Windows and [standard Intel macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`macos-26-intel`) to avoid the hosted Apple silicon queue. Linux also rehearses the six builds, including Darwin arm64, and release notes. A cross-build does not exercise a native Apple silicon runtime. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Managed hosts check for signed stable releases. Earlier installations need a local opt-in. The API and dashboard distribute separately pinned downloads.
 
 Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/cockblock-api/releases) stay available.
 
@@ -136,7 +155,7 @@ The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the 
 
 **Release prerequisite** — Before each authorized version bump, verify the protected release environment and its dedicated Ed25519 signing configuration. The GitHub Actions secret `AGENT_SIGNING_SEED` holds a base64-encoded random 32-byte seed. Environment variable `AGENT_VERIFY_KEY` holds the matching raw 32-byte public key in standard base64. Distribute that public key independently to host operators. Keep the seed out of workstations, scripts, source control and PRs. Missing or mismatched settings stop publication before draft creation. Dry runs use a disposable key. Existing v1.1.1 files remain unsigned. A manifest signature is separate from Apple or Microsoft code signing.
 
-A full release adds `SHA256SUMS.sig`, a base64 Ed25519 signature over the UTF-8 prefix `downbad-agent\n<TAG>\n` followed by the exact SHA256SUMS bytes. This binds all six binaries and install.sh to an explicit version. Build the offline maintenance tool from a trusted checkout with `go build -o agentctl ./cmd/agentctl` (use `agentctl.exe` on Windows). Keep it outside the installed service folder. No automatic update runs on a host.
+A full release adds `SHA256SUMS.sig`, a base64 Ed25519 signature over the UTF-8 prefix `downbad-agent\n<TAG>\n` followed by the exact SHA256SUMS bytes. This binds all six binaries and install.sh to an explicit version. Build the offline maintenance tool from a trusted checkout with `go build -o agentctl ./cmd/agentctl` (use `agentctl.exe` on Windows). Keep it outside the installed service folder. Disable the local schedule before offline maintenance.
 
 1. Pin a signed version, obtain the trusted public key through a separate channel and stage the nine matching files in a private directory. Run `./agentctl verify -from "$STAGE" -key "$PUBLIC_KEY" -version "$TAG"`. Stop on any mismatch. Never run install.sh again to upgrade an enrolled host.
 2. For a native installation stop the one supervisor, then confirm it is stopped. On Windows use elevated PowerShell and `Stop-Service DownBadAgent`. On macOS use the signed-in account and `launchctl bootout "gui/$(id -u)/dev.shadylabs.downbad"`. On Linux stop your existing service unit. Use the protected installation directory containing downbad-agent.exe, downbad-agent or overline-agent respectively. Keep Windows' service ACL intact. On Unix run as the file owner.
@@ -218,7 +237,7 @@ docker run -d --name overline-agent --restart unless-stopped \
   -e OVERLINE_DISK_PATH=/disk -v "$PWD/.overline-disk:/disk:ro" overline-agent
 ```
 
-Stop and remove the container with `docker rm -f overline-agent` when decommissioning the server. Docker Desktop reports its Linux VM. For optional service monitoring add a read-only bind mount from the snapshot directory to `/overline`. Container state and health are available. CPU and memory are host-level.
+Disable managed updates first as described in [Agent updates](#agent-updates). Stop and remove the container with `docker rm -f overline-agent` when decommissioning the server. Docker Desktop reports its Linux VM. For optional service monitoring add a read-only bind mount from the snapshot directory to `/overline`. Container state and health are available. CPU and memory are host-level.
 
 ## Native Linux
 

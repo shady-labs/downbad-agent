@@ -127,6 +127,12 @@ func collect(prev, now counters, diskPath string) (sample, error) {
 var enrollCommand func() error
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "updates" && lifecycleCommand != nil {
+		if err := lifecycleCommand(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) > 1 {
 		if len(os.Args) != 2 || os.Args[1] != "enroll" || enrollCommand == nil {
 			log.Fatal("Usage: downbad-agent enroll")

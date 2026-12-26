@@ -370,5 +370,9 @@ func enrollHost() (result error) {
 	if !browser {
 		s.open = nil
 	}
-	return s.connect(context.Background(), short)
+	if err := s.connect(context.Background(), short); err != nil {
+		return err
+	}
+	setupUpdates()
+	return nil
 }

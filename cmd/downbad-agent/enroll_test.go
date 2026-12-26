@@ -147,7 +147,7 @@ func TestHostedMachine(t *testing.T) {
 		t.Fatal(err)
 	}
 	var claims, requests, reports, attempts, visits, polls, port atomic.Int32
-	var proofOK, runningOK, manualStarted, refuse atomic.Bool
+	var proofOK, runningOK, manualStarted, refuse, scheduled atomic.Bool
 	var challenge atomic.Value
 	profile := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 9*time.Minute)
@@ -167,6 +167,20 @@ if (location.hash === "#request=%s") {
  if (response.ok) await fetch("/fixture-check", {method:"POST",body:await response.text()});
 }
 </script>`, fixtureID, port.Load(), fixtureID)
+			return
+		}
+		if r.URL.Path == "/v1/agent/updates" && r.Header.Get("Authorization") == "Bearer "+token {
+			if r.Method == "GET" {
+				json.NewEncoder(w).Encode(policy{Version: agentVersion, ReportedAt: time.Now().UnixMilli()})
+				return
+			}
+			var state updateState
+			if r.Method != "POST" || json.NewDecoder(r.Body).Decode(&state) != nil {
+				w.WriteHeader(400)
+				return
+			}
+			scheduled.Store(state.Managed)
+			w.WriteHeader(204)
 			return
 		}
 		if r.Method != "POST" {
@@ -247,6 +261,10 @@ if (location.hash === "#request=%s") {
 			fmt.Fprint(w, token)
 		case "/v1/agent/report":
 			attempts.Add(1)
+			var header struct{ Version, Kind string }
+			if json.Unmarshal([]byte(r.Header.Get("Downbad-Agent")), &header) != nil || header.Version != agentVersion || header.Kind == "" {
+				t.Error("agent metadata missing")
+			}
 			var data sample
 			if r.Header.Get("Authorization") != "Bearer "+token || json.NewDecoder(r.Body).Decode(&data) != nil || data.Memory == 0 || data.Cores == 0 || data.OS != runtime.GOOS {
 				w.WriteHeader(400)
@@ -327,8 +345,58 @@ if (location.hash === "#request=%s") {
 	if err := launch().Run(); err == nil || claims.Load() != 1 || requests.Load() != 1 {
 		t.Error("repeat enrollment was not blocked")
 	}
+	if !scheduled.Load() {
+		t.Fatal("host update scheduler did not register")
+	}
+	// Exercise actual service replacement and recovery on disposable runners.
+	// Use this runner's build and receiver. The public release is never contacted.
+	func() {
+		h, e := platformUpdateHost(false)
+		if e != nil {
+			t.Fatal(e)
+		}
+		unlock, e := lockUpdates(filepath.Join(h.dir, "lock"))
+		if e != nil {
+			t.Fatal(e)
+		}
+		defer unlock()
+		j, e := h.journal()
+		if e != nil || !j.Managed || j.Current != agentVersion {
+			t.Fatal("missing managed journal")
+		}
+		candidate, e := readExecutable(file)
+		if e != nil {
+			t.Fatal(e)
+		}
+		live := func(previous int32) bool {
+			for deadline := time.Now().Add(80 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+				if h.running() && reports.Load() > previous {
+					return true
+				}
+			}
+			return false
+		}
+		before := reports.Load()
+		rejected := false
+		e = h.swap(j, "v900.0.1", candidate, func() bool { rejected = true; return false })
+		if !rejected || e == nil || j.Failed != "v900.0.1" || j.Pending != "" || !live(before) {
+			t.Fatalf("local rollback failed: %v, rejected=%v", e, rejected)
+		}
+		before = reports.Load()
+		if e = h.swap(j, agentVersion, candidate, func() bool { return live(before) }); e != nil || j.Pending != "" || j.Failed != "" {
+			t.Fatalf("local activation failed: %v", e)
+		}
+		origin, credential, e := h.connect()
+		if e != nil || origin != receiver.URL || credential != token || claims.Load() != 1 {
+			t.Fatal("enrollment changed")
+		}
+		t.Log("scheduler, forced health rejection, restoration, activation and fresh reporting passed")
+	}()
 	var remove *exec.Cmd
 	if runtime.GOOS == "linux" {
+		if err := exec.Command(file, "updates", "disable").Run(); err != nil {
+			t.Error("disable updates:", err)
+		}
 		remove = exec.Command("docker", "rm", "-f", "overline-agent")
 	} else {
 		remove = exec.Command(file, "uninstall")

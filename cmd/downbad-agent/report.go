@@ -8,8 +8,28 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"runtime"
 	"time"
 )
+
+// Host builds initialize from VERSION. The slim Docker build injects it at build time.
+var agentVersion = "dev"
+var lifecycleCommand func([]string) error
+
+func platformKind() string {
+	switch runtime.GOOS {
+	case "windows":
+		return "windows"
+	case "darwin":
+		return "macos"
+	default:
+		if _, err := os.Stat("/.dockerenv"); err == nil || os.Getenv("OVERLINE_DISK_PATH") == "/disk" {
+			return "docker"
+		}
+		return "linux"
+	}
+}
 
 const reportPeriod = 30 * time.Second
 
@@ -71,6 +91,13 @@ func report(ctx context.Context, client *http.Client, endpoint, token string, s 
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Content-Type", "application/json")
+	if agentVersion != "dev" {
+		meta, _ := json.Marshal(struct {
+			Version string `json:"version"`
+			Kind    string `json:"kind"`
+		}{agentVersion, platformKind()})
+		req.Header.Set("Downbad-Agent", string(meta))
+	}
 	res, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {

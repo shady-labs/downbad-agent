@@ -4,6 +4,12 @@
 
 - Require both Docker builders to match the exact Go patch and a pinned image digest.
 
+## v1.4.0
+
+- Enable signed stable updates for new installations and a one-time local upgrade for enrolled machines. Keep the existing service, token, private checks and identity.
+- Report the installed build with accepted samples. Respect manual mode, version pins and UTC windows. Spread automatic restarts over 24 hours and restore the previous build when activation or fresh reporting fails.
+- Exercise the separate scheduler, rollback, reactivation and removal on disposable hosts. Keep the Docker socket outside the reporter.
+
 ## v1.3.2
 
 - Build all six native downloads and both Docker paths with Go 1.27.5. Existing agents keep their configuration and credentials. Use the verified update procedure to adopt the new build.

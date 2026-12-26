@@ -8,6 +8,12 @@ import (
 	"strings"
 )
 
+//go:embed VERSION
+var releaseVersion string
+
+// Version is shared by the native builds and the embedded Linux installer.
+func Version() string { return strings.TrimSpace(releaseVersion) }
+
 //go:embed installers/linux/install.sh installers/linux/Dockerfile go.mod
 //go:embed cmd/downbad-agent/main.go cmd/downbad-agent/report.go cmd/downbad-agent/services.go
 var inputs embed.FS
@@ -29,6 +35,9 @@ func Linux() (string, error) {
 			return "", err
 		}
 		source := string(data)
+		if path == "cmd/downbad-agent/report.go" {
+			source = strings.Replace(source, `var agentVersion = "dev"`, `var agentVersion = "`+Version()+`"`, 1)
+		}
 		name := path[strings.LastIndexByte(path, '/')+1:]
 		// Keep the standalone Docker context byte-compatible with the original
 		// installer. Only this ephemeral, offline build uses the legacy module ID.
@@ -40,5 +49,5 @@ func Linux() (string, error) {
 		}
 		parts = append(parts, fmt.Sprintf("cat > \"$build/%s\" <<'OVERLINE_EOF'\n%s\nOVERLINE_EOF", name, source))
 	}
-	return strings.Replace(string(template), marker, strings.Join(parts, "\n"), 1), nil
+	return strings.Replace(strings.ReplaceAll(string(template), "@AGENT_VERSION@", Version()), marker, strings.Join(parts, "\n"), 1), nil
 }

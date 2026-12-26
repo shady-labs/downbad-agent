@@ -1,5 +1,5 @@
 > [!NOTE]
-> **Upgrading an existing server?** Review the changes below before updating. Publishing a release does not upgrade installed agents.
+> **Upgrading an existing server?** For agents before v1.4.0, open **Infrastructure → your server → Agent updates** and run the enable command once. This keeps the same machine and credentials. New installations from v1.4.0 schedule signed stable updates by default. Choose manual updates, a version pin or a UTC window on the server. [Review the update and rollback guide]({{.Readme}}#agent-updates).
 
 ## What changed
 
