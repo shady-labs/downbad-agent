@@ -2,6 +2,10 @@
 
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
+## Go maintenance · v1.3.2
+
+Windows, macOS and Linux builds use Go 1.27.5. Both Linux Docker builds pin the same multi-architecture Go image. You only need Go if building from source. Existing machines keep reporting on their installed version. To adopt the new build, use [verified updates](#verified-agent-updates) without enrolling again. Report fields, installation paths and credentials stay the same.
+
 ## Recovery and observation quality · v1.3.1
 
 Existing installations keep their credentials. Browser approval polls retry transient errors with capped backoff and honor Retry-After within the original deadline. The installer never replays installation. Check **Infrastructure** and the local service after interruption. Confirm the name, ID and workspace before using recovery on an explicitly eligible expired, unclaimed server. Start a new enrollment only after confirming recovery. If claimed, already reporting, denied or uncertain, stop. A first report and a running service are both required.
@@ -114,7 +118,7 @@ scripts/                 Cross-build desktop release files and SHA256SUMS
 HISTORY.md               Original and filtered Git commit IDs
 ```
 
-Start with Go 1.26 or newer. Run these commands from the repository root.
+Start with Go 1.27.5 or newer. Run these commands from the repository root.
 
 ```sh
 go vet ./...
@@ -124,13 +128,13 @@ go run ./cmd/installer > /tmp/downbad-install.sh
 sh -n /tmp/downbad-install.sh
 ```
 
-The root Go package exports `installer.Linux()`. The [API](https://github.com/shady-labs/cockblock-api) pins an immutable module version and serves the assembled script at `/install.sh`. The template needs build inputs and cannot run on its own. A client PR does not update a running agent or deploy the API. To promote a Linux change, tag the tested module, update the dependency in a separate API PR and compare the resulting installer with the reviewed artifact. Never fetch mutable source during enrollment.
+The root and embedded Dockerfiles must use the same official Go image digest for both Linux architectures. Match the full patch version in go.mod. The root Go package exports `installer.Linux()`. The [API](https://github.com/shady-labs/downbad-infra) embeds the verified signed release script and serves it at `/install.sh`. The template needs build inputs and cannot run on its own. A client PR does not update a running agent or deploy the API. To promote a Linux change, verify the published signature and compare the signed installer with a build from the tagged module. Update the installer and verification fixtures in a separate API PR. Never fetch mutable source during enrollment.
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
 
 ## Verified agent updates
 
-**Release prerequisite** — Before the next authorized version bump, the release maintainer must provision a dedicated Ed25519 key pair in the release workflow. The GitHub Actions secret `AGENT_SIGNING_SEED` holds a base64-encoded random 32-byte seed. Environment variable `AGENT_VERIFY_KEY` holds the matching raw 32-byte public key in standard base64. Distribute that public key independently to host operators. Keep the seed out of workstations, scripts, source control and PRs. Missing or mismatched settings stop publication before draft creation. Dry runs use a disposable key. Existing v1.1.1 files remain unsigned. A manifest signature is separate from Apple or Microsoft code signing.
+**Release prerequisite** — Before each authorized version bump, verify the protected release environment and its dedicated Ed25519 signing configuration. The GitHub Actions secret `AGENT_SIGNING_SEED` holds a base64-encoded random 32-byte seed. Environment variable `AGENT_VERIFY_KEY` holds the matching raw 32-byte public key in standard base64. Distribute that public key independently to host operators. Keep the seed out of workstations, scripts, source control and PRs. Missing or mismatched settings stop publication before draft creation. Dry runs use a disposable key. Existing v1.1.1 files remain unsigned. A manifest signature is separate from Apple or Microsoft code signing.
 
 A full release adds `SHA256SUMS.sig`, a base64 Ed25519 signature over the UTF-8 prefix `downbad-agent\n<TAG>\n` followed by the exact SHA256SUMS bytes. This binds all six binaries and install.sh to an explicit version. Build the offline maintenance tool from a trusted checkout with `go build -o agentctl ./cmd/agentctl` (use `agentctl.exe` on Windows). Keep it outside the installed service folder. No automatic update runs on a host.
 
@@ -155,22 +159,16 @@ From a trusted build run `./agentctl apply -dir "$SERVICES" -plan downbad-host-o
 - Docker requires separate opt-in, Linux or macOS and a valid local snapshot no older than 150 seconds. It preserves existing Docker inventory reporting. A plan cannot enable socket access.
 - Review the local mapping before applying. Existing aliases named in the plan are updated. Other rows remain intact. Unapproved entries, duplicate names and stale revisions fail before replacing checks. An identical revision is safe to repeat. Keep the revision comment at the top of checks. To roll back, restore the previous local mappings and export the desired plan with a higher revision. Explicitly remove any unwanted new rows locally. Never restore an old reporting credential.
 
-## Local release fallback
+## Release rehearsal
 
-Use this only if Actions is unavailable. From clean current master, use the version in VERSION after checking that no publication is running and no tag or draft exists. **This publishes a public release.**
+Use Go 1.27.5, Git, a POSIX shell and a host toolchain supporting Go race tests. Rehearse the current candidate with `go run ./cmd/release-notes -dry-run "$(cat VERSION)"`. This uses a temporary signing key and prints a preview without creating a draft or tag. If Actions is unavailable, wait for recovery. Keep the release signing seed in the protected environment.
 
-```sh
-go run ./cmd/release-notes -release "$(cat VERSION)"
-```
-
-Use Go 1.26+, Git, a POSIX shell, a host toolchain supporting Go race tests and GitHub CLI signed in with release access. Local publication uses your existing GitHub CLI login.
+The approved publication workflow runs these steps.
 
 1. Check the source commit against GitHub master and reject existing tags.
 2. Verify modules, run vet and race tests, then cross-build unsigned macOS, Linux and Windows binaries for amd64 and arm64. Render and syntax-check the Linux installer.
 3. Generate SHA256SUMS for the seven files. Sign the versioned manifest with the protected release key and upload all nine files to a draft targeting that commit.
 4. Render GitHub-generated changes and the platform links with the [template](.github/RELEASE_TEMPLATE.md). Check GitHub’s SHA-256 digests against every local file, including the manifest. Recheck the source and tag before publishing.
-
-For a local rehearsal use `go run ./cmd/release-notes -dry-run v1.1.2`. It runs the checks and builds, prints a preview with placeholder changes and removes temporary files. It does not create a draft or tag.
 
 If publication fails, inspect [releases and drafts](https://github.com/shady-labs/downbad-agent/releases) before retrying. Never overwrite published assets. Check the target and all hashes before recovering a partial draft. The full command refuses to replace an existing draft. After a successful release, adopt the new version separately in the API and web repositories.
 
@@ -180,7 +178,7 @@ For custom guidance, recover only a complete signed draft with all nine assets. 
 
 ## Building desktop releases
 
-Use Go 1.26 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Use these local builds for testing. Publish only complete signed bundles with the full release workflow. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
+Use Go 1.27.5 and `sh scripts/build-desktop-agents.sh /tmp/downbad-release` from the repository root with a fresh output path. Use these local builds for testing. Publish only complete signed bundles with the full release workflow. Pin the corresponding tag and checksums in the frontend installation module before releasing its UI. Never replace assets for an existing tag.
 
 ## Linux one-command installation
 
@@ -224,7 +222,7 @@ Stop and remove the container with `docker rm -f overline-agent` when decommissi
 
 ## Native Linux
 
-With Go 1.26 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
+With Go 1.27.5 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. Run the binary as an unprivileged user with `OVERLINE_URL` and `OVERLINE_TOKEN` from the configuration in its environment. A systemd service can use `EnvironmentFile=` with the absolute path to the configuration and `ExecStart=` with the absolute path to the binary. The default disk path is `/`. Set `OVERLINE_DISK_PATH` to a directory on a different filesystem if needed.
 
 ## Reading the dashboard
 

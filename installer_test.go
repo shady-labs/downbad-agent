@@ -40,7 +40,7 @@ func TestLinuxBuilderMatchesModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	version := regexp.MustCompile("(?m)^go ([0-9]+[.][0-9]+)").FindSubmatch(mod)
+	version := regexp.MustCompile("(?m)^go ([0-9]+[.][0-9]+[.][0-9]+)$").FindSubmatch(mod)
 	if version == nil {
 		t.Fatal("missing module Go version")
 	}
@@ -53,7 +53,8 @@ func TestLinuxBuilderMatchesModule(t *testing.T) {
 		t.Fatal(err)
 	}
 	source, _, _ := strings.Cut(string(root), "\n")
-	if !strings.HasPrefix(source, "FROM golang:"+string(version[1])+"-alpine@sha256:") || !strings.HasPrefix(string(embedded), source+"\n") {
+	builder := regexp.MustCompile("^FROM golang:" + regexp.QuoteMeta(string(version[1])) + "-alpine@sha256:[0-9a-f]{64} AS build$")
+	if !builder.MatchString(source) || !strings.HasPrefix(string(embedded), source+"\n") {
 		t.Fatal("both Linux builders must use the same pinned Go image matching go.mod")
 	}
 }

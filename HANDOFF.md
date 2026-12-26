@@ -1,6 +1,14 @@
 # down bad agent handoff
 
-## Sprint 4.7 · v1.3.1 candidate
+## Go maintenance · v1.3.2 candidate
+
+Go 1.27.5 is pinned in go.mod and both Docker builders. CI reads go.mod. The official Alpine image index includes Linux amd64 and arm64. No protocol, reporting, service or dependency changes. Existing deployments stay on their installed build.
+
+On macOS arm64 the module check, vet, race suite, installer syntax, six builds, Windows amd64 and arm64 test compilation, release planner and dry-run signing passed. Docker reported to an isolated receiver using the same synthetic identity through v1.3.1, the root build, the embedded installer build and a rollback to v1.3.1. Native Windows, Linux and Intel macOS installs run in hosted PR checks. No interactive physical device or production enrollment was used.
+
+The master-only agent-release environment listed lakgarg as required reviewer before the VERSION bump. After checks, merge and review publication for the exact master SHA. Verify all nine assets, the tag, signature, clean module and installer bytes before promoting API and web pins. For rollback restore the v1.3.1 distribution pins and preserve existing identity. Never replace release files.
+
+## Sprint 4.7 · v1.3.1 release
 
 [Agent reliability](https://github.com/shady-labs/downbad-agent/issues/28) covers bounded polling and confirmed unclaimed recovery. [Monitoring reliability](https://github.com/shady-labs/downbad-infra/issues/99) consumes the additive service quality fields in testdata. Deploy compatible ingestion and recovery first. CI must verify clean native installs and Windows minimized refusal followed by a successful retry. The original Windows failure remains unexplained. No local Windows desktop was used. Local Go 1.26 vet, race, six builds and two Windows test cross-compiles passed on macOS arm64 with loopback fixtures. The initial CI receiver could not decode the unexported embedded quality pointer. The new round-trip test reproduces it, and the exported field keeps wire keys unchanged. Recheck current PR checks before merging.
 
