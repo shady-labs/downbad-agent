@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Require both Docker builders to match the exact Go patch and a pinned image digest.
+
+## v1.3.2
+
+- Build all six native downloads and both Docker paths with Go 1.27.5. Existing agents keep their configuration and credentials. Use the verified update procedure to adopt the new build.
+
 - Verify new and legacy report fixtures round-trip through the native enrollment receiver.
 
 ## v1.3.1
