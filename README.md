@@ -66,9 +66,9 @@ For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or 
 
 ### Server metrics and uptime together
 
-Choose **Both** on the updated approval page. Supply a public service endpoint you control. Review the machine, workspace, exact endpoint and check settings before choosing **Connect & monitor**. On the first host report the API creates or reuses a matching monitor and links it privately. A missing endpoint result means the check is still unverified. Check Infrastructure before any retry and keep an enrolled server intact.
+Review the proposed endpoint or choose **Both** on the approval page. Supply a public service endpoint you control. Review the machine, workspace, exact endpoint and check settings before choosing **Connect & monitor**. On the first host report the API creates or reuses a matching monitor and links it privately. A missing endpoint result means the check is still unverified. Check Infrastructure before any retry and keep an enrolled server intact.
 
-**New agent source feature.** Only builds that support `DOWNBAD_MONITOR_TARGET` can prefill the endpoint. The v1.4.0 download ignores it. With v1.4.0 use the browser field. Supply a lowercase public HTTP(S) URL with a simple path, or a public TCP host and port. Keep credentials, secrets, queries, fragments and private destinations out of the field. The endpoint goes to the enrollment API before approval so the browser can display it. The agent never contacts the endpoint.
+**New in [v1.5.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.0)** — Set `DOWNBAD_MONITOR_TARGET` for one enrollment to prefill the endpoint. Review it on the approval screen. Older installers use the browser field. Already reporting? Choose **Infrastructure → your server → Add uptime coverage** without reinstalling. Supply a lowercase public HTTP(S) URL with a simple path, or a public TCP host and port. Keep credentials, secrets, queries, fragments and private destinations out of the field. The endpoint goes to the enrollment API before approval so the browser can display it. The agent never contacts the endpoint.
 
 Example for an updated, verified executable on macOS or Linux, using a placeholder service you should replace.
 
@@ -83,7 +83,7 @@ $env:DOWNBAD_MONITOR_TARGET = 'https://api.example.com/healthz'
 try { & .\downbad-agent.exe enroll } finally { Remove-Item Env:DOWNBAD_MONITOR_TARGET }
 ```
 
-Use the environment variable only for that launch. Verify the exact endpoint is visible in the browser. If it is missing, choose **Both** and enter it before approval. Decline an unexpected target. If the backend refuses the combined plan, check deployment support before retrying. Normal OS installation permissions still apply. External notifications, public status pages and private checks are separate choices.
+Use the environment variable only for that launch. Verify the exact endpoint is visible in the browser. If it is missing, choose **Both** and enter it before approval. Decline an unexpected target. If the backend refuses the combined plan, check deployment support before retrying. Normal OS installation permissions still apply. No alert rules or public pages are created. Existing workspace rules may apply. Private checks require separate setup.
 
 ### Connect from the same computer
 
