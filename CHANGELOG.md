@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Link the team briefing to the live delivery board and flag the pending India probe decision.
+
 - Exercise upgrades from the published v1.3.2 agent to signed v1.5.0 on disposable Windows, macOS and Linux hosts.
 
 ## v1.5.0
