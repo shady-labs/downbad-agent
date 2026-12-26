@@ -1,5 +1,13 @@
 # down bad agent handoff
 
+## Sprint 4.9 · Connect and monitor
+
+[Combined setup](README.md#server-metrics-and-uptime-together) accepts an optional reviewed public HTTP(S) or TCP endpoint. During `enroll`, consume and unset `DOWNBAD_MONITOR_TARGET` before preflight, then send `monitorTarget` in machine authorization start. Require the exact echo. No fallback to host-only when the target is supplied. The API and browser own approval, first-report processing and link status. The agent verifies service health and a first report independently of availability. A working reporter needs no re-enrollment.
+
+The signed v1.4.0 download remains unchanged for this source PR. Existing users can choose Both in the updated browser flow. Deploy the matching API and web before any future release. Publish only after separate authorization, a version bump, current native checks and protected release review. Verify the tag SHA, signature, all nine release digests, fresh Go module and matching installer before repinning. If distribution fails, restore previous pins and guide users to the browser field. Deliver client fixes as higher signed versions.
+
+Go 1.27.5 module verification, vet, race tests, release-plan checks, six platform builds, Windows test compilation, shell syntax and unchanged v1.4.0 installer comparison passed locally. Require the hosted Windows, macOS and Linux install and rollback jobs with the new combined proposal fixture before merge. The receiver is disposable. It never contacts the sample target or a real cloud account.
+
 ## Sprint 4.8 · Target-aware onboarding
 
 See [target selection](README.md#choose-the-target-first). The scripts are optional local checks from a trusted checkout. They do not prove provider identity. Keep VERSION and installer pins at v1.4.0. The current binary already supports SSH approval with a private terminal. Do not request a release for these source-only changes. Deploy signed-in monitor links on the API and web before promoting those instructions.
