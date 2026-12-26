@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prefill one public uptime target during browser enrollment using an optional process variable. Stop if the API cannot acknowledge the same endpoint. Preserve host-only enrollment and keep the target out of the installed service.
+
 - Correct the desktop setup guide to show the passkey host opened by the agent.
 
 - Check the expected hostname, prerequisites and existing agent before installation using optional source scripts. Cover remote browser fallback, refusal and first report confirmation without changing v1.4.0 downloads.

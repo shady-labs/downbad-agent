@@ -86,7 +86,7 @@ func TestDeviceEnrollment(t *testing.T) {
 			}, func(link string) error {
 				opened <- link
 				return fmt.Errorf("private error %s", fixtureVerifier)
-			}, false}
+			}, false, ""}
 			if s.connect(ctx, "bad/name") == nil {
 				t.Fatal("invalid hostname accepted")
 			}
@@ -210,20 +210,20 @@ if (location.hash === "#request=%s") {
 				return
 			}
 			var body struct {
-				Client, Platform, Access, Name, Challenge string
-				Port                                      int32
+				Client, Platform, Access, Name, Challenge, MonitorTarget string
+				Port                                                     int32
 			}
-			if json.NewDecoder(r.Body).Decode(&body) != nil || body.Client != "machine" || body.Platform != runtime.GOOS || body.Access != "enroll" || body.Name == "" || body.Port < 1024 || body.Port > 65535 || !verifierPattern.MatchString(body.Challenge) {
+			if json.NewDecoder(r.Body).Decode(&body) != nil || body.MonitorTarget != fixtureTarget || body.Client != "machine" || body.Platform != runtime.GOOS || body.Access != "enroll" || body.Name == "" || body.Port < 1024 || body.Port > 65535 || !verifierPattern.MatchString(body.Challenge) {
 				w.WriteHeader(400)
 				return
 			}
 			requests.Add(1)
 			port.Store(body.Port)
 			challenge.Store(body.Challenge)
-			json.NewEncoder(w).Encode(approval{ID: fixtureID, Verifier: fixtureVerifier, Code: "ABCDEF12", Desktop: true})
+			json.NewEncoder(w).Encode(approval{ID: fixtureID, Verifier: fixtureVerifier, Code: "ABCDEF12", Desktop: true, MonitorTarget: fixtureTarget})
 		case "/v1/authorization/poll":
 			var body map[string]string
-			if json.NewDecoder(r.Body).Decode(&body) != nil || body["id"] != fixtureID || body["verifier"] != fixtureVerifier {
+			if json.NewDecoder(r.Body).Decode(&body) != nil || body["monitorTarget"] != "" || body["id"] != fixtureID || body["verifier"] != fixtureVerifier {
 				w.WriteHeader(404)
 				return
 			}
@@ -293,10 +293,12 @@ if (location.hash === "#request=%s") {
 	launch := func() *exec.Cmd {
 		if runtime.GOOS == "windows" {
 			c := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Restricted", "-Command", `if ((Get-ExecutionPolicy) -ne 'Restricted') {exit 90}; & $env:FIXTURE_EXE enroll; exit $LASTEXITCODE`)
-			c.Env = append(os.Environ(), "FIXTURE_EXE="+file)
+			c.Env = append(os.Environ(), "FIXTURE_EXE="+file, enrollmentTarget+"="+fixtureTarget)
 			return c
 		}
-		return exec.CommandContext(ctx, file, "enroll")
+		c := exec.CommandContext(ctx, file, "enroll")
+		c.Env = append(os.Environ(), enrollmentTarget+"="+fixtureTarget)
+		return c
 	}
 	if runtime.GOOS == "windows" {
 		// Hosted Windows runs elevated. Use the documented minimized launch and
@@ -337,7 +339,7 @@ if (location.hash === "#request=%s") {
 		}
 		t.Fatalf("host install: %v claims=%d reports=%d", err, claims.Load(), reports.Load())
 	}
-	for _, sensitive := range []string{"ABCDEF12", fixtureID, fixtureTicket, fixtureVerifier, token} {
+	for _, sensitive := range []string{"ABCDEF12", fixtureID, fixtureTicket, fixtureVerifier, token, fixtureTarget} {
 		if bytes.Contains(out, []byte(sensitive)) {
 			t.Fatal("redirected output disclosed enrollment details")
 		}

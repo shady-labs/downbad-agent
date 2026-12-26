@@ -55,6 +55,8 @@ Resolve the intended host before an installation. Require an existing authorized
 
 ## Browser enrollment
 
+For combined setup keep `DOWNBAD_MONITOR_TARGET` enrollment-only. Validate it and remove it from the process environment before OS checks or browser launch. Send the exact target only to machine authorization start and require an exact acknowledgment. Never silently retry as host-only. Never include it in diagnostics, the approval URL, polling, service settings or updater state. Require browser approval and verify host telemetry separately from the first uptime result. Keep validation aligned with API coverage_target.go. Exercise refusal, changed or missing acknowledgments and the legacy host-only path.
+
 Keep monitoring independent of MCP authorization. Require explicit browser approval for the chosen workspace even after a valid local proof. Bind a short-lived listener only to 127.0.0.1 on an OS-assigned port. Validate Host, Origin, request ID, method and custom header. Keep codes, proofs, verifiers and tickets out of URLs, redirected output and logs. Preserve the interactive fallback for SSH and older servers.
 
 Run the disposable hosted install checks on all three operating systems. Require browser proof, local service health and a first report. Keep the test receiver isolated from production. Record automatic launch and manual link verification separately.

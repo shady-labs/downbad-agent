@@ -21,6 +21,7 @@ import (
 var enrollmentOrigin = "https://cockblock.vercel.app"
 
 type approval struct {
+	MonitorTarget                                       string `json:"monitorTarget,omitempty"`
 	ID, Code, Verifier, State, Install, EnrollmentState string
 	Desktop                                             bool
 }
@@ -36,13 +37,14 @@ var (
 )
 
 type setup struct {
-	origin     string
-	out        io.Writer
-	interval   time.Duration
-	install    func(string, string) error
-	running    func() bool
-	open       func(string) error
-	unattended bool
+	origin        string
+	out           io.Writer
+	interval      time.Duration
+	install       func(string, string) error
+	running       func() bool
+	open          func(string) error
+	unattended    bool
+	monitorTarget string
 }
 
 type pollUnavailable struct{ after time.Duration }
@@ -148,6 +150,9 @@ func (s setup) connect(ctx context.Context, name string) error {
 		return errors.New("unsupported computer name. Use manual enrollment")
 	}
 	body := map[string]any{"client": "machine", "access": "enroll", "name": name, "platform": runtime.GOOS}
+	if s.monitorTarget != "" {
+		body["monitorTarget"] = s.monitorTarget
+	}
 	var desktop *desktopProof
 	if s.open != nil {
 		desktop, _ = newDesktopProof()
@@ -164,7 +169,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 	start, err := s.post(ctx, "start", body)
 	// Old servers reject unknown fields before creating a request. Never
 	// repeat a start after a timeout, redirect or ambiguous server failure.
-	legacy := desktop != nil && errors.Is(err, errBadRequest)
+	legacy := s.monitorTarget == "" && desktop != nil && errors.Is(err, errBadRequest)
 	if legacy {
 		desktop.close()
 		if s.unattended {
@@ -176,6 +181,9 @@ func (s setup) connect(ctx context.Context, name string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if start.MonitorTarget != s.monitorTarget {
+		return errors.New("the server did not confirm this monitoring plan. Nothing installed")
 	}
 	if !requestID.MatchString(start.ID) || !privateCode.MatchString(start.Code) || !verifierPattern.MatchString(start.Verifier) {
 		return errors.New("invalid browser request")
@@ -195,6 +203,9 @@ func (s setup) connect(ctx context.Context, name string) error {
 		if s.unattended {
 			return errTerminal
 		}
+	}
+	if s.monitorTarget != "" {
+		fmt.Fprintln(s.out, "Verify the exact uptime target and server together in your browser before approving.")
 	}
 	var shortcut <-chan time.Time
 	if !s.unattended && runtime.GOOS == "windows" && s.out == os.Stdout && terminal(os.Stdin) && terminal(os.Stdout) {
@@ -292,6 +303,9 @@ func (s setup) connect(ctx context.Context, name string) error {
 			}
 			if result.State == "reported" && s.running() {
 				fmt.Fprintf(s.out, "Connected. Agent running and first report confirmed.\n%s/app#infrastructure\n", s.origin)
+				if s.monitorTarget != "" {
+					fmt.Fprintln(s.out, "Check your browser for the linked monitor and first uptime result.")
+				}
 				return nil
 			}
 			if result.State == "waiting" || result.State == "reported" {
@@ -310,7 +324,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 			if !ticketPattern.MatchString(result.Install) {
 				return errors.New("invalid enrollment ticket")
 			}
-			fmt.Fprintln(s.out, "Approved. Installing host metrics only.")
+			fmt.Fprintln(s.out, "Approved. Installing the host metrics agent.")
 			if err = s.install(s.origin, result.Install); err != nil {
 				if start.Desktop {
 					poll["progress"] = "failed"
@@ -357,6 +371,10 @@ func enrollHost() (result error) {
 			}
 		}()
 	}
+	target, err := takeMonitorTarget()
+	if err != nil {
+		return err
+	}
 	fmt.Fprintln(os.Stdout, "Checking this machine before enrollment…")
 	if err := preflightHost(); err != nil {
 		return err
@@ -366,7 +384,7 @@ func enrollHost() (result error) {
 		return err
 	}
 	short, _, _ := strings.Cut(name, ".")
-	s := setup{origin: enrollmentOrigin, out: os.Stdout, interval: 3 * time.Second, install: installHost, running: hostRunning, open: openBrowser, unattended: !interactive}
+	s := setup{monitorTarget: target, origin: enrollmentOrigin, out: os.Stdout, interval: 3 * time.Second, install: installHost, running: hostRunning, open: openBrowser, unattended: !interactive}
 	if !browser {
 		s.open = nil
 	}

@@ -6,7 +6,7 @@ Machine approval opens https://overline-pilot.vercel.app/connect directly on the
 
 > Set up monitoring for me using https://cockblock.vercel.app/get-started.md
 
-Choose a computer, a remote server or cloud VM, a website or API, or a project. A monitor checks a service. An enrolled server supplies metrics in **Infrastructure**. For both, confirm the service target separately and link the existing records from the dashboard. A working URL check says nothing about whether a server is enrolled.
+Choose a computer, a remote server or cloud VM, a website or API, or a project. A monitor checks a service. An enrolled server supplies metrics in **Infrastructure**. For both, review the exact endpoint and workspace with the machine and approve the plan once. A working URL check says nothing about whether a server is enrolled.
 
 ### Remote server or cloud VM
 
@@ -14,7 +14,7 @@ Choose a computer, a remote server or cloud VM, a website or API, or a project. 
 2. Open an existing authorized session on the target, for example SSH or Session Manager. Verify its OS, CPU architecture and hostname against trusted records. If the assistant runs in a sandbox or on your laptop, keep the install on the remote machine. Do not share keys or approval codes.
 3. Inspect the service on that host and the matching workspace. If a reporter already exists, verify its last report or diagnose it in place. An entry only in Monitors does not justify rerunning an installer. Check the server ID and account, including other authorized workspaces, first.
 4. For a new server, review what the [installer](#native-browser-enrollment) collects and the [updater](#agent-updates) permissions. After approval use the verified executable on the target. Keep the terminal private and interactive. Use the [headless fallback](#no-browser-ssh-or-blocked-local-check) from your trusted browser. New users can create an account. Returning users sign in with their passkey. Verify the expected **short** hostname, OS and workspace before approving.
-5. Confirm the service and a fresh sample in Infrastructure. Check each approved endpoint separately. For a confirmed relationship choose **Linked monitors → Link monitor** for the existing service, or **Linked servers → Link server** on the monitor. Linking leaves checks, registration and visibility intact. Review resource alerts separately.
+5. Confirm the service and a fresh sample in Infrastructure. For combined setup check the linked monitor and its first result in the browser. For an existing server use **Infrastructure → your server → Linked monitors** without another installation. Review resource alerts separately.
 
 ### Optional read-only target check
 
@@ -63,6 +63,27 @@ Docker snapshots report age in seconds when known, completeness, the 50-containe
 **Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Integrations → Assistants.
 
 For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
+
+### Server metrics and uptime together
+
+Choose **Both** on the updated approval page. Supply a public service endpoint you control. Review the machine, workspace, exact endpoint and check settings before choosing **Connect & monitor**. On the first host report the API creates or reuses a matching monitor and links it privately. A missing endpoint result means the check is still unverified. Check Infrastructure before any retry and keep an enrolled server intact.
+
+**New agent source feature.** Only builds that support `DOWNBAD_MONITOR_TARGET` can prefill the endpoint. The v1.4.0 download ignores it. With v1.4.0 use the browser field. Supply a lowercase public HTTP(S) URL with a simple path, or a public TCP host and port. Keep credentials, secrets, queries, fragments and private destinations out of the field. The endpoint goes to the enrollment API before approval so the browser can display it. The agent never contacts the endpoint.
+
+Example for an updated, verified executable on macOS or Linux, using a placeholder service you should replace.
+
+```sh
+DOWNBAD_MONITOR_TARGET='https://api.example.com/healthz' ./downbad-agent enroll
+```
+
+On Windows, use a fresh Administrator PowerShell session on the confirmed host. Run the executable directly and clear the variable afterward.
+
+```powershell
+$env:DOWNBAD_MONITOR_TARGET = 'https://api.example.com/healthz'
+try { & .\downbad-agent.exe enroll } finally { Remove-Item Env:DOWNBAD_MONITOR_TARGET }
+```
+
+Use the environment variable only for that launch. Verify the exact endpoint is visible in the browser. If it is missing, choose **Both** and enter it before approval. Decline an unexpected target. If the backend refuses the combined plan, check deployment support before retrying. Normal OS installation permissions still apply. External notifications, public status pages and private checks are separate choices.
 
 ### Connect from the same computer
 
