@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cover an unverifiable installation path consistently on Windows, Linux and macOS.
 - Align enrollment instructions with the server and public check choices.
 
 ## v1.5.1

@@ -17,7 +17,7 @@ func TestInstallationRecovery(t *testing.T) {
 	if err := os.WriteFile(f, nil, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if remainingFiles(f) != partialInstall || remainingFiles(filepath.Join(f, "bad")) != unknownInstall {
+	if remainingFiles(f) != partialInstall || remainingFiles("invalid\x00path") != unknownInstall {
 		t.Fatal("wrong recovery")
 	}
 	for st, msg := range map[installResidue]string{partialInstall: "remain", unknownInstall: "could not be verified", cleanInstall: "No local installation"} {

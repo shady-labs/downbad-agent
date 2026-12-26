@@ -12,7 +12,7 @@ Machine approval opens https://overline-pilot.vercel.app/connect directly on the
 
 If setup fails after approval, v1.5.1 checks for the local service or installation files. Check Infrastructure for unfinished registration when local cleanup is confirmed. If a service remains or cleanup is unknown, inspect DownBadAgent in Windows Services, the macOS login agent or the Linux Docker container before retrying. Never post an enrollment command, key or code.
 
-Disabling updates locally takes effect even if the dashboard is unavailable. A sync warning means you should recheck Infrastructure → Agent updates once reconnected. Monitoring continues independently.
+Disabling updates locally takes effect even if the dashboard is unavailable. A sync warning means you should recheck Infrastructure → Agent updates once reconnected. Monitoring continues independently. An inaccessible or invalid service path means setup cannot confirm cleanup.
 
 ## Choose the target first
 
