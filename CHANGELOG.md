@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v1.5.0
+
+- On Windows, macOS and Linux, review one public endpoint and host together using **Connect & monitor**. An existing reporter can add uptime coverage from Infrastructure without another enrollment.
+
 - Prefill one public uptime target during browser enrollment using an optional process variable. Stop if the API cannot acknowledge the same endpoint. Preserve host-only enrollment and keep the target out of the installed service.
 
 - Correct the desktop setup guide to show the passkey host opened by the agent.

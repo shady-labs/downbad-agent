@@ -4,9 +4,11 @@
 
 [Combined setup](README.md#server-metrics-and-uptime-together) accepts an optional reviewed public HTTP(S) or TCP endpoint. During `enroll`, consume and unset `DOWNBAD_MONITOR_TARGET` before preflight, then send `monitorTarget` in machine authorization start. Require the exact echo. No fallback to host-only when the target is supplied. The API and browser own approval, first-report processing and link status. The agent verifies service health and a first report independently of availability. A working reporter needs no re-enrollment.
 
-The signed v1.4.0 download remains unchanged for this source PR. Existing users can choose Both in the updated browser flow. Deploy the matching API and web before any future release. Publish only after separate authorization, a version bump, current native checks and protected release review. Verify the tag SHA, signature, all nine release digests, fresh Go module and matching installer before repinning. If distribution fails, restore previous pins and guide users to the browser field. Deliver client fixes as higher signed versions.
+## v1.5.0 · Release and distribution
 
-Go 1.27.5 module verification, vet, race tests, release-plan checks, six platform builds, Windows test compilation, shell syntax and unchanged v1.4.0 installer comparison passed locally. Require the hosted Windows, macOS and Linux install and rollback jobs with the new combined proposal fixture before merge. The receiver is disposable. It never contacts the sample target or a real cloud account.
+The matching [API #120](https://github.com/shady-labs/downbad-infra/pull/120), migration 018 and [web #87](https://github.com/shady-labs/downbad-interface/pull/87) are deployed. [Agent #36](https://github.com/shady-labs/downbad-agent/pull/36) introduced prefill. This VERSION bump requests the protected master release. Check all native install and packaging jobs before approval. The signed v1.4.0 build still supports browser entry.
+
+Check the [release](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.0) tag against the reviewed merge, verify the signature and all nine GitHub digests, then compare a clean module download, generated installer and six reproducible executables. Deploy the API installer before the browser pins and setup guide. Managed clients follow the stable feed separately under their existing policy. Never re-enroll a reporting machine to add a monitor. Roll back installer pins independently and publish a higher signed version for installed clients if needed.
 
 ## Sprint 4.8 · Target-aware onboarding
 
