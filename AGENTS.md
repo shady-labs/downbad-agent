@@ -7,10 +7,19 @@
 When asked what's happening with down bad, what needs attention or what to build next, start with a **live, read-only** check.
 
 1. Read both [Sprint epics](https://github.com/orgs/shady-labs/projects/1/views/1) and [All issues](https://github.com/orgs/shady-labs/projects/1/views/2) on private GitHub Project 1. Use the GitHub connector or authenticated CLI. For a CLI read, run `gh project item-list 1 --owner shady-labs --limit 500 --format json` and compare the item count with `totalCount`. Fetch any remaining pages before claiming full coverage. Check In Progress, blockers and open P1 work, including standalone issues under Later.
-2. Cross-check relevant issues, dependencies, comments and open PRs across downbad-interface, downbad-infra, downbad-agent and downbad-skills. Look for work missing from the board. Verify merges on master and, where applicable, deployment or release evidence before calling work live.
+2. Cross-check relevant issues, dependencies, comments and open PRs across downbad-interface, downbad-infra, downbad-agent and downbad-skills. Read the Parallel work section of open PRs for unmerged updates and work missing from the board. Verify merges on master and, where applicable, deployment or release evidence before calling work live.
 3. Use the [dated handoff](HANDOFF.md#current-priorities-and-pending-decisions) and [roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md) for context. Recheck [regional monitoring](https://github.com/shady-labs/downbad-infra/issues/125) while open. Priority alone does not schedule a sprint. Flag stale or conflicting records. If board access fails, say so, use accessible GitHub evidence and date any fallback. Never infer an empty backlog from a failed or partial read.
 4. Brief the teammate on what shipped, what needs attention and the next decision. Group by outcome, link each relevant epic once and call out standalone decisions, blockers and failed or skipped checks. For roadmap questions, lead with the next relevant sprint and its goal. Keep detailed issue lists for explicit requests. Answer narrow questions directly. A status request authorizes no changes.
-5. When work ships or a decision changes, refresh the dated handoff and relevant roadmap links in the next authorized docs update. Keep acceptance evidence in the issues and PRs. Brief summaries never reduce the verification required for delivery.
+
+Keep acceptance evidence in issues and PRs. Brief summaries never reduce the verification required for delivery.
+
+## Keep parallel work visible
+
+- **Before starting**, check the live board, linked issue and open PRs across the four repos for overlapping work. Read the latest PR handoff and compare your branch with current master. Coordinate shared files and contracts. Preserve teammates’ edits when reconciling changes.
+- **Before every push**, update this repo’s [handoff](HANDOFF.md), [README](README.md) and [Unreleased notes](CHANGELOG.md#unreleased) with the relevant changes. Date the handoff and record scope, checks, release state, pending decisions and next step. Refresh the top snapshot if priorities changed. Keep setup and component guidance accurate. Avoid duplicate entries or timestamp-only edits.
+- **On every push**, keep one current “Parallel work” section in the PR description. Open a draft on the first authorized PR push if work is unfinished. Update that section in place, preserve other authors’ text and link the issue and companion PRs. Include scope, current evidence, blockers, next owner and any merge order. Mark pending checks honestly and update their outcome. Never copy secrets, customer targets or private board content into public updates.
+- **Before merging**, reconcile new master and sibling changes. Keep the [shared roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md) current when priorities, scope, decisions or delivery change. Coordinate one web edit per outcome and link it from sibling PRs. Distinguish proposed, merged and verified live work.
+- **After merge**, verify deployment or release where applicable. Record evidence and remaining work on the PR or linked issue and reconcile the board. Keep an epic open until its full scope is verified. If a write is outside authorization or access fails, report the outstanding update. These instructions grant no additional permissions.
 
 ## Sprint delivery
 
@@ -46,7 +55,7 @@ Follow the version and compatibility instructions in README.md and HISTORY.md.
 
 This repository owns the native Go agent and installer packaging. The Go API owns registration, claims and report ingestion. Coordinate protocol changes with the API before releasing clients. Preserve deployed paths, service IDs, environment names, token formats and on-disk settings. Never commit credentials, installer codes, private targets or personal samples.
 
-Use a short-lived branch from master and a pull request. Keep master protected against direct pushes, deletion and force pushes. Update README.md, HANDOFF.md and CHANGELOG.md before each push. Record tests, release status and follow-up. Use synthetic local fixtures and keep actual monitoring off production during tests. Run go vet and race tests and cross-build supported systems. Publish immutable release assets and preserve old downloads. This repository has no Vercel or database deployment.
+Use a short-lived branch from master and a pull request. Keep master protected against direct pushes, deletion and force pushes. Follow [Keep parallel work visible](#keep-parallel-work-visible) on each push. Use synthetic local fixtures and keep actual monitoring off production during tests. Run go vet and race tests and cross-build supported systems. Publish immutable release assets and preserve old downloads. This repository has no Vercel or database deployment.
 
 ## Target verification
 

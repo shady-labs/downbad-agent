@@ -2,6 +2,8 @@
 
 [Current priorities and pending decisions](HANDOFF.md#current-priorities-and-pending-decisions) · [Live delivery board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md)
 
+For work still on a branch, check the [open PRs](https://github.com/shady-labs/downbad-agent/pulls) and their [parallel work notes](AGENTS.md#keep-parallel-work-visible).
+
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
 ## Choose the target first
