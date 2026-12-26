@@ -1,5 +1,16 @@
 # down bad agent handoff
 
+## Current priorities and pending decisions
+
+**Snapshot · 26 Dec 2026.** Follow [Team updates](AGENTS.md#team-updates) and refresh the [live board](https://github.com/orgs/shady-labs/projects/1/views/2) before briefing a teammate. At review, no cards were In Progress. Older rollout notes below describe their own release dates.
+
+- **Shipped** — Sprint 4.9 linked server and endpoint setup with [agent v1.5.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.0). Sprint 4.10 added verified email alerts, audited admin controls and branded messages ([web](https://github.com/shady-labs/downbad-interface/pull/91), [API](https://github.com/shady-labs/downbad-infra/pull/124), [setup guidance](https://github.com/shady-labs/downbad-skills/pull/30)). Provider acceptance was confirmed. Gmail rendering still needs recipient feedback.
+- **P1 decision** — [Explain slow HTTP 200 checks and choose an India probe](https://github.com/shady-labs/downbad-infra/issues/125) was Todo / Later. A US East check took 567 ms against a 500 ms limit. Explain the warning first. Decide whether to trial a hosted Mumbai probe or a team-only Delhi test with the host owner’s permission, who owns it, the budget ceiling and how regional failures affect alerts. No provider, spend or sprint is approved.
+- **Next numbered milestone** — Sprint 5 covers [asset inventory and findings](https://github.com/shady-labs/downbad-infra/issues/80) and the [security dashboard](https://github.com/shady-labs/downbad-interface/issues/54). The [roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md#proposed-roadmap) keeps performance work conditional on measurements.
+- **In this repo** — Local private checks do not provide a shared public probe. Keep any future private location opt-in. [Native Linux and optional Docker](https://github.com/shady-labs/downbad-agent/issues/39) remains deferred. This briefing changes no agent version or installer pins.
+
+**Briefing verification** — Go vet, race tests, six platform builds and both Windows test builds passed locally. Check the docs PR for hosted results. This update requires no release.
+
 ## Sprint 4.9 · Connect and monitor
 
 [Combined setup](README.md#server-metrics-and-uptime-together) accepts an optional reviewed public HTTP(S) or TCP endpoint. During `enroll`, consume and unset `DOWNBAD_MONITOR_TARGET` before preflight, then send `monitorTarget` in machine authorization start. Require the exact echo. No fallback to host-only when the target is supplied. The API and browser own approval, first-report processing and link status. The agent verifies service health and a first report independently of availability. A working reporter needs no re-enrollment.
