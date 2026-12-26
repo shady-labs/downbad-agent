@@ -67,7 +67,7 @@ For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or 
 ### Connect from the same computer
 
 1. Start enrollment while signed in to your desktop. Your hostname and operating system go to down bad to begin approval. Linux desktops need xdg-open and a configured browser.
-2. Create an account or sign in on the page the agent opens at [down bad](https://cockblock.vercel.app/connect). The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
+2. Check that the installer opened `https://overline-pilot.vercel.app/connect` before creating an account or signing in. Continue in the original tab so the pending request stays attached. The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
 3. Verify the computer name and OS, choose the workspace and approve within five minutes. Deny any unfamiliar request. Only the initiating installer receives the installation ticket.
 4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. For a new server requiring Docker discovery or custom private checks, use **Add server** instead of this flow. For an existing server review its current coverage before changing local settings. Follow device policy for applications without Apple or Microsoft code signing.
 
