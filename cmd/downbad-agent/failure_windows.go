@@ -12,6 +12,11 @@ import (
 // Never persist the error itself. Even a path or a transport error may contain
 // user data. These fixed summaries are also safe for the on-screen dialog.
 func failureSummary(err error) string {
+	for _, summary := range []error{installClean, installPartial, installUnknown} {
+		if err == summary {
+			return summary.Error()
+		}
+	}
 	for _, pair := range [][2]string{
 		{"approval timed out", "Approval timed out. Check Infrastructure before requesting a new link."},
 		{"request expired", "Request expired. Check Infrastructure for an unclaimed machine."},

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	installer "github.com/shady-labs/downbad-agent"
 )
@@ -52,4 +54,21 @@ func installHost(origin, code string) error {
 func hostRunning() bool {
 	result, err := exec.Command("docker", "container", "inspect", "--format", "{{.State.Running}}", "overline-agent").Output()
 	return err == nil && strings.TrimSpace(string(result)) == "true"
+}
+
+func installedRemnants() installResidue {
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	list, err := exec.CommandContext(ctx, "docker", "container", "ls", "--all", "--filter", "name=^/overline-agent$", "--format", "{{.Names}}").Output()
+	if err != nil {
+		return unknownInstall
+	}
+	if strings.TrimSpace(string(list)) != "" {
+		return partialInstall
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return unknownInstall
+	}
+	return remainingFiles(filepath.Join(home, ".overline", "services", "checks"), filepath.Join(home, ".overline", "services", "docker"))
 }

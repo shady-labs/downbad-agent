@@ -125,3 +125,25 @@ func hostRunning() bool {
 	data, err := exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Output()
 	return err == nil && bytes.Contains(data, []byte("state = running"))
 }
+
+func installedRemnants() installResidue {
+	dir, err := agentDir()
+	if err != nil {
+		return unknownInstall
+	}
+	if state := remainingFiles(dir, plistPath(dir)); state != cleanInstall {
+		return state
+	}
+	if exec.Command("/bin/launchctl", "print", domain()+"/"+labelID).Run() == nil {
+		return partialInstall
+	}
+	// launchctl print can fail for reasons other than an absent service.
+	listing, err := exec.Command("/bin/launchctl", "list").Output()
+	if err != nil {
+		return unknownInstall
+	}
+	if bytes.Contains(listing, []byte(labelID)) {
+		return partialInstall
+	}
+	return cleanInstall
+}

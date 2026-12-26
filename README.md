@@ -8,6 +8,12 @@ On PRs to master, **Check handoff and docs (advisory)** warns in the Checks tab 
 
 Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
 
+## Recovery after approval
+
+If setup fails after approval, v1.5.1 checks for the local service or installation files. Check Infrastructure for unfinished registration when local cleanup is confirmed. If a service remains or cleanup is unknown, inspect DownBadAgent in Windows Services, the macOS login agent or the Linux Docker container before retrying. Never post an enrollment command, key or code.
+
+Disabling updates locally takes effect even if the dashboard is unavailable. A sync warning means you should recheck Infrastructure → Agent updates once reconnected. Monitoring continues independently. An inaccessible or invalid service path means setup cannot confirm cleanup.
+
 ## Choose the target first
 
 > Set up monitoring for me using https://cockblock.vercel.app/get-started.md
@@ -72,9 +78,9 @@ For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or 
 
 ### Server metrics and uptime together
 
-Review the proposed endpoint or choose **Both** on the approval page. Supply a public service endpoint you control. Review the machine, workspace, exact endpoint and check settings before choosing **Connect & monitor**. On the first host report the API creates or reuses a matching monitor and links it privately. A missing endpoint result means the check is still unverified. Check Infrastructure before any retry and keep an enrolled server intact.
+Review the proposed endpoint or choose **Server + public check** (previously **Both**) on the approval page. Supply a public service endpoint you control. Review the machine, workspace, exact endpoint and check settings before choosing **Connect & monitor**. On the first host report the API creates or reuses a matching monitor and links it privately. A missing endpoint result means the check is still unverified. Check Infrastructure before any retry and keep an enrolled server intact.
 
-**New in [v1.5.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.0)** — Set `DOWNBAD_MONITOR_TARGET` for one enrollment to prefill the endpoint. Review it on the approval screen. Older installers use the browser field. Already reporting? Choose **Infrastructure → your server → Add uptime coverage** without reinstalling. Supply a lowercase public HTTP(S) URL with a simple path, or a public TCP host and port. Keep credentials, secrets, queries, fragments and private destinations out of the field. The endpoint goes to the enrollment API before approval so the browser can display it. The agent never contacts the endpoint.
+**New in [v1.5.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.0)** — Set `DOWNBAD_MONITOR_TARGET` for one enrollment to prefill the endpoint. Review it on the approval screen. Older installers use the browser field. Already reporting? Choose **Infrastructure → your server → Add uptime check** without reinstalling. Supply a lowercase public HTTP(S) URL with a simple path, or a public TCP host and port. Keep credentials, secrets, queries, fragments and private destinations out of the field. The endpoint goes to the enrollment API before approval so the browser can display it. The agent never contacts the endpoint.
 
 Example for an updated, verified executable on macOS or Linux, using a placeholder service you should replace.
 
@@ -89,7 +95,7 @@ $env:DOWNBAD_MONITOR_TARGET = 'https://api.example.com/healthz'
 try { & .\downbad-agent.exe enroll } finally { Remove-Item Env:DOWNBAD_MONITOR_TARGET }
 ```
 
-Use the environment variable only for that launch. Verify the exact endpoint is visible in the browser. If it is missing, choose **Both** and enter it before approval. Decline an unexpected target. If the backend refuses the combined plan, check deployment support before retrying. Normal OS installation permissions still apply. No alert rules or public pages are created. Existing workspace rules may apply. Private checks require separate setup.
+Use the environment variable only for that launch. Verify the exact endpoint is visible in the browser. If it is missing, choose **Server + public check** (previously **Both**) and enter it before approval. Decline an unexpected target. If the backend refuses the combined plan, check deployment support before retrying. Normal OS installation permissions still apply. No alert rules or public pages are created. Existing workspace rules may apply. Private checks require separate setup.
 
 ### Connect from the same computer
 

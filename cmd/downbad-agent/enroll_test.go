@@ -71,7 +71,7 @@ func TestDeviceEnrollment(t *testing.T) {
 			opened := make(chan string, 2)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 			defer cancel()
-			s := setup{receiver.URL, &output, time.Millisecond, func(origin, code string) error {
+			s := setup{receiver.URL, &output, time.Millisecond, nil, func(origin, code string) error {
 				if code != fixtureTicket || origin != receiver.URL {
 					t.Error("wrong install target")
 				}

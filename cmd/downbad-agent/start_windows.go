@@ -352,3 +352,24 @@ func hostRunning() bool {
 	status, err := s.Query()
 	return err == nil && status.State == svc.Running
 }
+
+func installedRemnants() installResidue {
+	m, err := connectManager()
+	if err != nil {
+		return unknownInstall
+	}
+	defer m.Disconnect()
+	service, err := m.OpenService(serviceName)
+	if err == nil {
+		service.Close()
+		return partialInstall
+	}
+	if !errors.Is(err, windows.ERROR_SERVICE_DOES_NOT_EXIST) {
+		return unknownInstall
+	}
+	dir, err := agentDir()
+	if err != nil {
+		return unknownInstall
+	}
+	return remainingFiles(dir)
+}

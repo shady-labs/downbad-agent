@@ -40,6 +40,7 @@ type setup struct {
 	origin        string
 	out           io.Writer
 	interval      time.Duration
+	inspect       func() installResidue
 	install       func(string, string) error
 	running       func() bool
 	open          func(string) error
@@ -332,7 +333,10 @@ func (s setup) connect(ctx context.Context, name string) error {
 					_, _ = s.post(notify, "poll", poll)
 					cancel()
 				}
-				return errors.New("service installation or rollback needs attention. Check local service status and Infrastructure before retrying")
+				if s.inspect != nil {
+					return installationFailure(s.inspect())
+				}
+				return installUnknown
 			}
 			installed = true
 			deadline = time.Now().Add(2 * time.Minute)
@@ -384,7 +388,7 @@ func enrollHost() (result error) {
 		return err
 	}
 	short, _, _ := strings.Cut(name, ".")
-	s := setup{monitorTarget: target, origin: enrollmentOrigin, out: os.Stdout, interval: 3 * time.Second, install: installHost, running: hostRunning, open: openBrowser, unattended: !interactive}
+	s := setup{monitorTarget: target, origin: enrollmentOrigin, out: os.Stdout, interval: 3 * time.Second, inspect: installedRemnants, install: installHost, running: hostRunning, open: openBrowser, unattended: !interactive}
 	if !browser {
 		s.open = nil
 	}
