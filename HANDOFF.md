@@ -1,5 +1,11 @@
 # down bad agent handoff
 
+## Sprint 4.8 · Target-aware onboarding
+
+See [target selection](README.md#choose-the-target-first). The scripts are optional local checks from a trusted checkout. They do not prove provider identity. Keep VERSION and installer pins at v1.4.0. The current binary already supports SSH approval with a private terminal. Do not request a release for these source-only changes. Deploy signed-in monitor links on the API and web before promoting those instructions.
+
+Synthetic Go tests cover SSH approval, refusal, redirected output, plus Linux and macOS preflights using local fixtures. Local Go 1.27.5 vet, race suite, release plan, desktop builds, Linux cross-builds and Windows test compilation passed. The embedded installer matched the published bytes. Hosted Windows runs the PowerShell preflight. Require all three disposable native enrollment and rollback checks and packaging before merge. No real cloud account or customer service is involved. Revert this change for a documentation or script regression. Keep installed reporters intact.
+
 ## Published migration verification
 
 Use the [hosted release check](README.md#verify-the-published-migration) to rehearse the v1.3.2 → v1.4.0 transition. Confirm the subtest ran and passed on all three hosted operating systems. The old binary runs in the existing disposable supervisor with its original synthetic credential. Only accepted reports set the receiver's version and timestamp. For another release pair, independently verify both signed bundles and update the pinned manifest hashes and expected metadata in `cmd/downbad-agent/published_migration_test.go`. Leave production and published tags untouched.

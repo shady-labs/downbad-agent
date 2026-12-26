@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check the expected hostname, prerequisites and existing agent before installation using optional source scripts. Cover remote browser fallback, refusal and first report confirmation without changing v1.4.0 downloads.
+
 - Add an opt-in hosted check for migrating signed v1.3.2 reporters to v1.4.0 without re-enrollment.
 - Require both Docker builders to match the exact Go patch and a pinned image digest.
 
