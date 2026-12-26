@@ -70,6 +70,12 @@ Native monitoring client for Linux, macOS and Windows. See the [history map](HIS
 
 Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
 
+### Verify the published migration
+
+Open a PR from a branch starting with `test/published-migration` to include the signed v1.3.2 → v1.4.0 migration in the disposable Windows, macOS and Linux jobs. A hosted job can also opt in with `DOWNBAD_VERIFY_PUBLISHED_MIGRATION=1` on the existing clean-host test step. Normal PRs skip these release downloads.
+
+Look for `TestHostedMachine/PublishedMigration` in each native log. The check authenticates both manifests and binaries, disables the fixture schedule, restores the previous reporter in the existing service or Docker container layout and removes the fixture journal. It waits for a headerless sample, invokes the published `updates enable` and requires a fresh v1.4.0 sample, matching executable, registered schedule and unchanged enrollment. The receiver runs on loopback. It never uses a customer account. This checks migration of an installed reporter and does not repeat the old installer or browser consent flow.
+
 ## Rotate a reporting credential or recover enrollment
 
 A single-use install code expires after 15 minutes. Only the first successful claim receives a reporting token. Never paste commands, codes, tokens, container environment dumps or private check targets into issues. An interrupted claim can consume the code even when the response never arrives.

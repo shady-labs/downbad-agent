@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add an opt-in hosted check for migrating signed v1.3.2 reporters to v1.4.0 without re-enrollment.
 - Require both Docker builders to match the exact Go patch and a pinned image digest.
 
 ## v1.4.0
