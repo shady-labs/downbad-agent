@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   disposable:
+    if: ${{ !contains(github.event.head_commit.message, 'systemd-only') }}
     strategy:
       fail-fast: false
       matrix:
@@ -89,3 +90,30 @@ jobs:
           else
             go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
           fi
+
+  systemd:
+    if: github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/qa/agent-49-arm64-rehearsal'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Verify the signed reporter and system timer on a clean VM
+        env:
+          DOWNBAD_CLEAN_HOST: ${{ runner.environment }}
+        run: |
+          test "$DOWNBAD_CLEAN_HOST" = github-hosted
+          test "$GITHUB_ACTIONS" = true
+          go version
+          cp .github/systemd_linux_test.go cmd/downbad-agent/
+          go test -c -o "$RUNNER_TEMP/system-fixture" ./cmd/downbad-agent
+          sudo env DOWNBAD_CLEAN_HOST="$DOWNBAD_CLEAN_HOST" GITHUB_ACTIONS="$GITHUB_ACTIONS" "$RUNNER_TEMP/system-fixture" -test.v -test.timeout=10m -test.run='^TestDisposableSystemd$'

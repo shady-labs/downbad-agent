@@ -1,5 +1,9 @@
 # pninefive agent handoff
 
+## Temporary systemd checks · 27 Dec 2026
+
+Agent #49, web #125. Add Linux systemd coverage to draft #55 using test-only loopback data. The earlier ARM runs remain separate. Local fixture compile and YAML checks precede hosted verification. No release. QA owner records results and removes the draft branch.
+
 ## Temporary ARM64 checks · 27 Dec 2026
 
 Agent #49, web #125. Run #53 on isolated Linux, macOS and Windows ARM64 runners with a local approval receiver. Source vet, race and cross-build checks passed. Native results pending. Keep v1.5.2 and the release workflow unchanged. QA owner records evidence on #49, closes the draft and removes this branch.

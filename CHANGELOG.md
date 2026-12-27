@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify signed Linux systemd updates on disposable x64 and ARM64 hosts in the temporary QA branch.
+
 - QA branch only. Rehearse the existing signed upgrade path on native ARM64 hosts without publishing a release.
 
 - Document installed origins and recovery. Exercise unavailable origins, redirects and a Docker restart with both mounts retained during the signed upgrade rehearsal.

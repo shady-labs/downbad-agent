@@ -1,5 +1,7 @@
 # pninefive agent
 
+The standalone systemd fixture uses disposable Linux VMs and a synthetic credential. No host migration is enabled.
+
 Temporary #49 QA branch only. This uses disposable ARM64 runners and #53 source with the published updater rehearsal. Do not merge.
 
 [Existing installations and recovery](docs/compatibility.md) · Keep the saved origin and service when upgrading.
