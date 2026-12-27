@@ -1,5 +1,7 @@
 # pninefive agent
 
+Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
+
 The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name. See [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) for rollout details.
 
 New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) still open the original approval host. Keep the original browser tab for that installation. Changing hosts mid-approval breaks the local confirmation.

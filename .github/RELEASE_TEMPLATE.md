@@ -5,6 +5,10 @@
 
 {{.Changes}}
 
+## About the name
+
+pninefive is the new name for down bad. New enrollments open [pninefive.xyz](https://pninefive.xyz/connect). Existing service names, installation paths and the `downbad-agent` executable stay compatible. Keep your current installation and credentials.
+
 ## Connect a server
 
 {{if and .Signature (eq (len .Rows) 3)}}For host metrics and uptime together, see [combined enrollment]({{.Readme}}#server-metrics-and-uptime-together). From v1.5.0, the installer can prefill a public URL or TCP endpoint. Confirm the machine, workspace and endpoint with **Connect & monitor**. Check the first host report and the uptime result separately. Existing servers can add coverage in Infrastructure without reinstalling.
