@@ -12,32 +12,43 @@ import (
 	"time"
 )
 
-var usage = errors.New("usage: pninefive-probe init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove")
+var usage = errors.New("usage: pninefive-probe connect | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove")
+
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, err)
+	if len(os.Args) == 1 {
+		showFailure(err)
+	}
+	os.Exit(1)
+}
 
 func main() {
 	if elevated() {
-		fmt.Fprintln(os.Stderr, "Use a regular account without administrator privileges.")
-		os.Exit(1)
+		fail(errors.New("Use a regular account without administrator privileges."))
 	}
 	base, err := configBase()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, errLocal)
-		os.Exit(1)
+		fail(errLocal)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	if err := command(ctx, base, os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		fail(err)
 	}
 }
 
 func command(ctx context.Context, base string, args []string) error {
-	if len(args) == 0 || len(args) > 1 && args[0] != "quiet" && args[0] != "limit" {
+	if len(args) == 0 {
+		args = []string{"connect"}
+	}
+	if len(args) > 1 && args[0] != "quiet" && args[0] != "limit" {
 		return usage
 	}
 	action := args[0]
-	root, err := openStore(base, action == "init")
+	if action == "connect" && !interactive() {
+		return errDesktop
+	}
+	root, err := openStore(base, action == "init" || action == "connect")
 	if err != nil {
 		return err
 	}
@@ -58,15 +69,18 @@ func command(ctx context.Context, base string, args []string) error {
 		defer lease.Close()
 	}
 	switch action {
-	case "init":
+	case "connect", "init":
 		s, err := initialize(root)
 		if err != nil {
 			return err
 		}
+		if action == "connect" {
+			return run(ctx, root, &s, true)
+		}
 		_, id := s.identity()
 		fmt.Println("pninefive Delhi · public device ID")
 		fmt.Println(id)
-		fmt.Println("Share only this ID privately with the coordinator. After browser approval, use run.")
+		fmt.Println("For older device-bound invitations only. For guided setup, double-click the verified probe.")
 		return nil
 	case "remove":
 		if err := remove(root); err != nil {
@@ -112,12 +126,7 @@ func command(ctx context.Context, base string, args []string) error {
 		}
 		s.LimitMiB = mib
 	case "run":
-		pin := decode(coordinatorKey, ed25519.PublicKeySize)
-		if pin == nil {
-			return errors.New("missing approved publisher configuration")
-		}
-		key, device := s.identity()
-		return run(ctx, root, &s, worker{device, key, pin, client()})
+		return run(ctx, root, &s, false)
 	default:
 		return usage
 	}
@@ -160,6 +169,7 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 	case now.Unix() < r.At || now.Unix() >= j.Expires || r.Total > 8500 || now.UnixMilli()-s.Start >= day.Milliseconds():
 		err = errJob
 	default:
+		r.ReservedKiB, r.LimitMiB = s.Reserved>>10, s.LimitMiB
 		_, err = w.post(ctx, "result", r)
 	}
 	h := history{r.At, r.Status, r.Total, r.Error, err == nil}
@@ -171,7 +181,13 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 	return err
 }
 
-func run(parent context.Context, root *os.Root, s *state, w worker) error {
+func run(parent context.Context, root *os.Root, s *state, connect bool) error {
+	pin := decode(coordinatorKey, ed25519.PublicKeySize)
+	if pin == nil {
+		return errors.New("missing approved publisher configuration")
+	}
+	key, device := s.identity()
+	w := worker{device, key, pin, client()}
 	if paused(root) {
 		return errPaused
 	}
@@ -194,7 +210,18 @@ func run(parent context.Context, root *os.Root, s *state, w worker) error {
 		}
 	}()
 	defer func() { cancel(); <-done }()
-	fmt.Println("pninefive Delhi · foreground only · Ctrl+C to stop. Waiting for a signed assignment.")
+	fmt.Println("pninefive · New Delhi    |    Keep this window open. Press Ctrl+C to stop.")
+	if connect {
+		fmt.Println("Checking your invitation…")
+		if err := w.pair(ctx, root, s, openPairing, os.Stdout); err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+			return err
+		}
+		fmt.Println("Connected. Check the pilot page for accepted readings.")
+	}
+	fmt.Println("Waiting for a signed assignment.")
 	var delay time.Duration
 	for {
 		select {
@@ -203,7 +230,7 @@ func run(parent context.Context, root *os.Root, s *state, w worker) error {
 		case <-time.After(delay):
 		}
 		now := time.Now()
-		if s.Ended || now.UnixMilli() < max(s.LastPoll, s.LastCheck) || s.Start > 0 && now.Sub(time.UnixMilli(s.Start)) >= day {
+		if s.Ended || now.UnixMilli() < max(s.LastPoll, s.LastCheck, s.LastPair) || s.Start > 0 && now.Sub(time.UnixMilli(s.Start)) >= day {
 			return errEnded
 		}
 		if s.quiet(now) {

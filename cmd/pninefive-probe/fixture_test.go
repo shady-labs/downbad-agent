@@ -35,7 +35,7 @@ func TestFixtureAPI(t *testing.T) {
 		case health:
 			t.Log("measured synthetic response")
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader("ok")), Request: r}, nil
-		case endpoint + "poll", endpoint + "result":
+		case endpoint + "pair", endpoint + "poll", endpoint + "result":
 			r.URL.Scheme = "http"
 			r.URL.Host = u.Host
 			r.Host = u.Host
@@ -49,11 +49,33 @@ func TestFixtureAPI(t *testing.T) {
 	})
 	w := worker{b64.EncodeToString(key.Public().(ed25519.PublicKey)), key, pin, h}
 	ctx := context.Background()
+	if nonce := os.Getenv("P95_FIXTURE_NONCE"); nonce != "" {
+		if decode(nonce, 16) == nil {
+			t.Fatal("invalid synthetic nonce")
+		}
+		paired, err := w.pairingStatus(ctx, nonce)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if os.Getenv("P95_FIXTURE_WAITING") == "1" {
+			if paired {
+				t.Fatal("paired before browser consent")
+			}
+			return
+		}
+		if !paired {
+			t.Fatal("browser consent not recorded")
+		}
+	}
 	j, err := w.assignment(ctx)
 	if err != nil || j.ID == "" {
 		t.Fatalf("expected a ready signed job, received %v", err)
 	}
-	if _, err = w.post(ctx, "result", w.measure(ctx, j)); err != nil {
+	reading := w.measure(ctx, j)
+	if os.Getenv("P95_FIXTURE_NONCE") != "" {
+		reading.ReservedKiB, reading.LimitMiB = 320, 128
+	}
+	if _, err = w.post(ctx, "result", reading); err != nil {
 		t.Fatal(err)
 	}
 }
