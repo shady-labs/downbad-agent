@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document installed origins and recovery. Exercise unavailable origins, redirects and a Docker restart with both mounts retained during the signed upgrade rehearsal.
+
 - Guide invited Windows x64 hosts through browser pairing in the standalone Delhi probe. Open the verified program, confirm a matching code and keep it open to contribute. The first accepted result includes the local transfer reservation and limit. The regular agent stays unchanged.
 
 - Add the [invite-only Delhi probe](docs/probe.md) as a separate foreground program with a fixed target, browser consent, local limits and independently signed Windows x64 prerelease workflow. Existing monitoring installations do not change.
