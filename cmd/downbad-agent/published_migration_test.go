@@ -122,8 +122,36 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Keep canaries outside the agent's config files. The installer uses
+	// read-only bind mounts, not disposable container storage.
+	var markers []string
+	if runtime.GOOS == "linux" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, dir := range []string{filepath.Join(home, ".overline", "services"), filepath.Join(home, ".overline-disk")} {
+			marker, err := os.CreateTemp(dir, ".migration-")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer os.Remove(marker.Name())
+			if _, err := marker.WriteString("retained"); err != nil {
+				t.Fatal(err)
+			}
+			if err := marker.Close(); err != nil {
+				t.Fatal(err)
+			}
+			markers = append(markers, marker.Name())
+		}
+	}
 	verifyIdentity := func() {
 		t.Helper()
+		for _, path := range markers {
+			if b, err := os.ReadFile(path); err != nil || string(b) != "retained" {
+				t.Fatal("lost mounted data during upgrade")
+			}
+		}
 		url, key, e := h.connect()
 		if e != nil || url != origin || key != token || !h.running() {
 			t.Fatal("existing service or enrollment changed")
@@ -193,5 +221,22 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 			t.Fatal("missing schedule or unexpected migration journal")
 		}
 		t.Log("published updates", step.command, "verified", step.version, "active scheduler, original identity and fresh reporting")
+	}
+	if runtime.GOOS == "linux" {
+		if err := exec.CommandContext(ctx, "docker", "restart", "overline-agent").Run(); err != nil {
+			t.Fatal("restart signed container:", err)
+		}
+		// Require a report generated after restart, even if Docker already
+		// delivered its first sample before the restart command returned.
+		before := s.last.Load().ReportedAt
+		for deadline := time.Now().Add(75 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+			if r := s.last.Load(); r.Version == migrationTarget && r.ReportedAt > before {
+				verifyIdentity()
+				verifyHostedReporter(t, h, target)
+				t.Log("Docker restart kept both mounts, enrollment and fresh signed reporting")
+				return
+			}
+		}
+		t.Fatal("no fresh signed report after Docker restart")
 	}
 }

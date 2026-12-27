@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Origin continuity · 27 Dec 2026
+
+[Agent #49](https://github.com/shady-labs/downbad-agent/issues/49) under [web #125](https://github.com/shady-labs/downbad-interface/issues/125). [Compatibility matrix and recovery](docs/compatibility.md). Retain signed v1.5.2, the publisher and stored origins. No host changes or new release.
+
+Local vet, race, release plan, installer syntax, six builds and six test compilations passed. Verified the signed v1.5.2 manifest and all seven payloads. Before merge inspect the three hosted PublishedMigration jobs, including Docker restart and both mounted directories. ARM service installation, custom systemd and customer history continuity remain unverified. Keep the old origins for offline hosts. Revert the test and docs if the fixture fails, leaving release tags and credentials untouched.
+
 ## Guided Delhi pilot · 27 Dec 2026
 
 [Worker #50](https://github.com/shady-labs/downbad-agent/issues/50) · [web #132](https://github.com/shady-labs/downbad-interface/issues/132). Windows x64 hosts open the private invitation, accept the terms, verify and double-click the portable [probe](docs/probe.md). Confirmation requires matching eight characters on the PC and the default browser. Keep the program open and check for an accepted reading. The signed result reports the transfer budget reserved and its configured limit. The old CLI remains available. Existing monitoring agents stay on v1.5.2.
