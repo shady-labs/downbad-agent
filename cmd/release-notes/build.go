@@ -193,7 +193,7 @@ func fullRelease(tag string, dry bool, t *template.Template) error {
 			return fmt.Errorf("release or draft already exists for %s", tag)
 		}
 	}
-	args := []string{"release", "create", tag, "--repo", repo, "--draft", "--target", sha, "--title", "down bad agent " + tag, "--notes", ""}
+	args := []string{"release", "create", tag, "--repo", repo, "--draft", "--target", sha, "--title", "pninefive agent " + tag, "--notes", ""}
 	for _, a := range assets {
 		args = append(args, filepath.Join(dir, a.Name))
 	}

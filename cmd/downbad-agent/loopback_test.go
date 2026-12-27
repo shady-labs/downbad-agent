@@ -24,7 +24,7 @@ func TestDesktopProofBoundary(t *testing.T) {
 	}
 	defer d.close()
 	origin := approvalOrigin(enrollmentOrigin)
-	if origin != "https://overline-pilot.vercel.app" || approvalOrigin("http://127.0.0.1:8000") != "http://127.0.0.1:8000" {
+	if origin != "https://pninefive.xyz" || approvalOrigin("https://cockblock.vercel.app") != "https://overline-pilot.vercel.app" || approvalOrigin("http://127.0.0.1:8000") != "http://127.0.0.1:8000" {
 		t.Fatal("approval must start on the dashboard session origin")
 	}
 	handler := d.handler(origin, fixtureID)

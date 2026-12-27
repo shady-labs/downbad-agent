@@ -18,7 +18,7 @@ import (
 )
 
 // The hosted binary has no runtime origin override. CI links a loopback receiver.
-var enrollmentOrigin = "https://cockblock.vercel.app"
+var enrollmentOrigin = "https://pninefive.xyz"
 
 type approval struct {
 	MonitorTarget                                       string `json:"monitorTarget,omitempty"`
@@ -113,7 +113,7 @@ func (s setup) post(ctx context.Context, action string, body map[string]any) (ap
 }
 
 func showApproval(out io.Writer, name, origin, code, link string, shortcut bool) {
-	fmt.Fprintf(out, "\ndown bad  /  %s (%s)\n\n", name, runtime.GOOS)
+	fmt.Fprintf(out, "\npninefive  /  %s (%s)\n\n", name, runtime.GOOS)
 	fmt.Fprintln(out, "Choose a workspace in your browser and connect this machine.")
 	fmt.Fprintln(out, "Fallback code (only if requested)")
 	fmt.Fprintf(out, "%s\n\n", code)

@@ -49,7 +49,7 @@ func notifySetupFailure(err error, interactive bool) {
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		title, _ := windows.UTF16PtrFromString("down bad · Setup stopped")
+		title, _ := windows.UTF16PtrFromString("pninefive · Setup stopped")
 		text, _ := windows.UTF16PtrFromString(message)
 		windows.MessageBox(0, text, title, windows.MB_ICONERROR|windows.MB_SETFOREGROUND|windows.MB_TOPMOST)
 	}()

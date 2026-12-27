@@ -1,10 +1,12 @@
-# down bad agent
+# pninefive agent
 
 **Signing boundary** — Keep agent-release limited to master with required reviewer approval. Store the release seed and matching public verification variable only in this environment. Check the branch policy and reviewer before every version bump. Distribute the public key independently.
 
+Use lowercase **pninefive** in customer copy. Keep existing commands, package IDs, service names, signed release paths and sign-in origins compatible. Follow [the rename plan](https://github.com/shady-labs/downbad-interface/issues/116) before changing compatibility paths. Use `https://pninefive.xyz` for new customer links. Preserve signed source identifiers, operational settings and changelog history.
+
 ## Team updates
 
-When asked what's happening with down bad, what needs attention or what to build next, start with a **live, read-only** check.
+When asked what's happening with pninefive, what needs attention or what to build next, start with a **live, read-only** check.
 
 1. Read both [Sprint epics](https://github.com/orgs/shady-labs/projects/1/views/1) and [All issues](https://github.com/orgs/shady-labs/projects/1/views/2) on private GitHub Project 1. Use the GitHub connector or authenticated CLI. For a CLI read, run `gh project item-list 1 --owner shady-labs --limit 500 --format json` and compare the item count with `totalCount`. Fetch any remaining pages before claiming full coverage. Check In Progress, blockers and open P1 work, including standalone issues under Later.
 2. Cross-check relevant issues, dependencies, comments and open PRs across downbad-interface, downbad-infra, downbad-agent and downbad-skills. Read the Parallel work section of open PRs for unmerged updates and work missing from the board. Verify merges on master and, where applicable, deployment or release evidence before calling work live.

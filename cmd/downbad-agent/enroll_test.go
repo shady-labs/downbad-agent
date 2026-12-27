@@ -161,7 +161,7 @@ func TestHostedMachine(t *testing.T) {
 			visits.Add(1)
 			w.Header().Set("Content-Type", "text/html")
 			w.Header().Set("Cache-Control", "no-store")
-			fmt.Fprintf(w, `<!doctype html><title>Disposable down bad browser test</title>
+			fmt.Fprintf(w, `<!doctype html><title>Disposable pninefive browser test</title>
 <script type="module">
 if (location.hash === "#request=%s") {
  const response = await fetch("http://127.0.0.1:%d/connect/%s", {
@@ -427,6 +427,9 @@ func TestReadableApproval(t *testing.T) {
 		link := "https://example.org/connect#request=" + fixtureID
 		showApproval(&out, "fixture", "https://example.org", "ABCDEF12", link, shortcut)
 		text := out.String()
+		if !strings.Contains(text, "pninefive  /  fixture") {
+			t.Error("expected the product and host in the approval header")
+		}
 		if strings.Contains(text, "\\n") || !strings.Contains(text, "\nABCDEF12\n") || !strings.Contains(text, "\n"+link+"\n") || strings.Contains(text, "Press C") != shortcut || strings.Count(text, "ABCDEF12") != 1 {
 			t.Error("expected standalone code and URL")
 		}

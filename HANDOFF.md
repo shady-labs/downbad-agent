@@ -1,4 +1,12 @@
-# down bad agent handoff
+# pninefive agent handoff
+
+## pninefive rollout · 27 Dec 2026
+
+[Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) · New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) still open the original approval host. Keep the original browser tab for that installation. Changing hosts mid-approval breaks the local confirmation.
+
+Go vet, race tests, release rehearsal checks, installer syntax, six cross-builds and both Windows test builds passed. Keep signed v1.5.1 downloads intact.
+
+[API #148](https://github.com/shady-labs/downbad-infra/pull/148), [web #117](https://github.com/shady-labs/downbad-interface/pull/117) and [web #118](https://github.com/shady-labs/downbad-interface/pull/118) are live. All six installer pins match the published v1.5.1 checksums. The original and new sign-in pages both serve the existing passkey identity. See the epic for the remaining native release checks. Preserve previous hosts, published downloads, updater paths, migration guards and the single scheduler. Revert the affected PR or restore the last working deployment if needed.
 
 ## Current priorities and pending decisions
 
@@ -61,7 +69,7 @@ Master’s version change requests publication. Signing still requires environme
 
 ## Historical release context
 
-The first v1.3.0 run was stopped before publication. Production redirects workspace sessions to overline-pilot.vercel.app. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
+The first v1.3.0 run was stopped before publication. At that release, workspace sessions redirected to the original pilot host. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
 
 ## Sprint 4.6 · v1.3.0
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) still open the original approval host. Keep the original browser tab for that installation. Changing hosts mid-approval breaks the local confirmation.
+
+- Use pninefive in enrollment, service descriptions, recovery messages and future release notes. [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116).
+
 - Cover an unverifiable installation path consistently on Windows, Linux and macOS.
 - Align enrollment instructions with the server and public check choices.
 
