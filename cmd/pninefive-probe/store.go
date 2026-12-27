@@ -35,6 +35,8 @@ type history struct {
 }
 type state struct {
 	Seed                  []byte
+	Approval              *approval `json:",omitempty"`
+	background            bool      // selected only by the Windows service entry point
 	Start                 int64
 	LastPoll              int64
 	LastCheck             int64
@@ -59,15 +61,29 @@ func (s *state) quiet(t time.Time) bool {
 	return hour >= s.QuietFrom && hour < s.QuietUntil
 }
 
-// One short pilot per identity. Never reset on midnight, restart or a clock
-// rollback. Conservative accounting charges 64 KiB for each TLS connection.
-func (s *state) active(now time.Time) error {
+// Trial identities expire after one day. Only an installed service can roll
+// the daily budget forward. Keep cadence and quiet hours across resets.
+func (s *state) window(now time.Time) error {
 	t := now.UnixMilli()
+	if s.Ended || t < s.Start || t < max(s.LastPair, s.LastPoll, s.LastCheck) {
+		return errEnded
+	}
 	if s.Start == 0 {
 		s.Start = t
 	}
-	if s.Ended || t < s.Start || t-s.Start >= day.Milliseconds() || t < max(s.LastPair, s.LastPoll, s.LastCheck) {
-		return errEnded
+	if t-s.Start >= day.Milliseconds() {
+		if !s.background {
+			return errEnded
+		}
+		s.Start = t
+		s.Checks, s.Reserved = 0, 0
+	}
+	return nil
+}
+
+func (s *state) active(now time.Time) error {
+	if err := s.window(now); err != nil {
+		return err
 	}
 	if s.quiet(now) {
 		return errPaused
@@ -161,7 +177,7 @@ func (s *state) save(root *os.Root) error {
 	if err != nil {
 		return errLocal
 	}
-	b, err := protect(raw, true)
+	b, err := seal(raw, s.background)
 	if err != nil {
 		return errLocal
 	}

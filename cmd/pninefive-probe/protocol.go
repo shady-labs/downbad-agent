@@ -129,7 +129,7 @@ func (w worker) post(ctx context.Context, path string, payload any) ([]byte, err
 	case 403, 404, 410:
 		return nil, errStopped
 	case 200:
-		if path == "poll" || path == "pair" {
+		if path == "poll" || path == "pair" || path == "mode" {
 			b, err := bounded(res.Body)
 			if err == nil && len(b) > 0 {
 				return b, nil

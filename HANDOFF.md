@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Ongoing Windows probes · 27 Dec 2026
+
+[Web #132](https://github.com/shady-labs/downbad-interface/issues/132) and [worker #50](https://github.com/shady-labs/downbad-agent/issues/50). The API must support signed mode and migration 031. The [guide](docs/probe.md) covers a 24-hour foreground trial, Skip trial, accepted promotion and local removal. Only the host can approve ongoing access and Windows installation. The normal monitoring agent is independent.
+
+Release owner checks Windows service lifecycle, signed replacement and fallback, all PR checks and master CI before dispatching the protected probe-v0.3.0 job. Verify four assets against the reviewed commit before changing the web pin. No live invitation or real-device trial in CI. Check the PR for deployment evidence. Revoke dispatch before rollback, keep prior downloads and ask the host to remove the service locally.
+
 ## Origin continuity · 27 Dec 2026
 
 [Agent #49](https://github.com/shady-labs/downbad-agent/issues/49) under [web #125](https://github.com/shady-labs/downbad-interface/issues/125). [Compatibility matrix and recovery](docs/compatibility.md). Retain signed v1.5.2, the publisher and stored origins. No host changes or new release.

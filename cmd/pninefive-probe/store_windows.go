@@ -16,6 +16,18 @@ func restricted(info os.FileInfo) bool { return info.Mode()&os.ModeSymlink == 0 
 
 // Bind the entire local record to the signed-in Windows user via DPAPI.
 func protect(b []byte, seal bool) ([]byte, error) {
+	return crypt(b, seal, windows.CRYPTPROTECT_UI_FORBIDDEN)
+}
+
+func seal(b []byte, service bool) ([]byte, error) {
+	flags := uint32(windows.CRYPTPROTECT_UI_FORBIDDEN)
+	if service {
+		flags |= windows.CRYPTPROTECT_LOCAL_MACHINE
+	}
+	return crypt(b, true, flags)
+}
+
+func crypt(b []byte, seal bool, flags uint32) ([]byte, error) {
 	if len(b) == 0 {
 		return nil, errLocal
 	}
@@ -23,9 +35,9 @@ func protect(b []byte, seal bool) ([]byte, error) {
 	var out windows.DataBlob
 	var err error
 	if seal {
-		err = windows.CryptProtectData(&in, nil, nil, 0, nil, windows.CRYPTPROTECT_UI_FORBIDDEN, &out)
+		err = windows.CryptProtectData(&in, nil, nil, 0, nil, flags, &out)
 	} else {
-		err = windows.CryptUnprotectData(&in, nil, nil, 0, nil, windows.CRYPTPROTECT_UI_FORBIDDEN, &out)
+		err = windows.CryptUnprotectData(&in, nil, nil, 0, nil, flags, &out)
 	}
 	if err != nil {
 		return nil, errLocal
