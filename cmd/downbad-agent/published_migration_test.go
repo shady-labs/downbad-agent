@@ -17,7 +17,8 @@ import (
 	"github.com/shady-labs/downbad-agent/internal/agentrelease"
 )
 
-const migrationTarget = "v1.5.0"
+const migrationTarget = "v1.5.2"
+const migrationPrevious = "v1.5.1"
 
 // Mirror the API. Reading the policy or posting a helper status must never
 // advance the last report or certify a version that has not reported.
@@ -30,13 +31,17 @@ type hostedReceiver struct {
 func (s *hostedReceiver) acceptReport(raw string) bool {
 	var header struct{ Version, Kind string }
 	if raw != "" {
-		if json.Unmarshal([]byte(raw), &header) != nil || header.Kind == "" || (header.Version != agentVersion && !(s.migration.Load() && header.Version == migrationTarget)) {
+		if json.Unmarshal([]byte(raw), &header) != nil || header.Kind == "" || (header.Version != agentVersion && !(s.migration.Load() && (header.Version == migrationPrevious || header.Version == migrationTarget))) {
 			return false
 		}
 	} else if !s.migration.Load() {
 		return false
 	}
-	s.last.Store(&policy{Version: header.Version, ReportedAt: time.Now().UnixMilli()})
+	state := &policy{Version: header.Version, ReportedAt: time.Now().UnixMilli()}
+	if s.migration.Load() && (header.Version == migrationPrevious || header.Version == migrationTarget) {
+		state.Pin = migrationTarget
+	}
+	s.last.Store(state)
 	return true
 }
 
@@ -101,9 +106,10 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	old := publishedFixture(t, ctx, "v1.3.2", "1cc30aa9916125e3a0e5e4ff86b6c7daca6c000b6d0bf0899f52593c15551dc0")
-	target := publishedFixture(t, ctx, migrationTarget, "7052c4f476d39b27c2c59bd63da06b10e5f28b9e9c84ffae721167279d16883e")
+	previous := publishedFixture(t, ctx, migrationPrevious, "a5f2271d9a3befb2bc9fbafea965e414888a542ef1ce1098c02e0d2a982a0bfd")
+	target := publishedFixture(t, ctx, migrationTarget, "c0a0f3452796d727cbe572bb3da74faf8c789c398a043cdffa8835883b65c0fc")
 	helper := filepath.Join(t.TempDir(), agentrelease.Binary(runtime.GOOS, runtime.GOARCH))
-	if err := os.WriteFile(helper, target, 0700); err != nil {
+	if err := os.WriteFile(helper, previous, 0700); err != nil {
 		t.Fatal(err)
 	}
 
@@ -158,25 +164,34 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	if before.Version != "" || before.ReportedAt <= 0 {
 		t.Fatal("missing headerless legacy report")
 	}
-	t.Log("verified signed v1.3.2 and v1.5.0 assets and accepted an authenticated headerless v1.3.2 report")
-	out, err := exec.CommandContext(ctx, helper, "updates", "enable").CombinedOutput()
-	if err != nil || !bytes.Contains(out, []byte("Updated agent and verified the first report: "+migrationTarget)) {
-		t.Fatalf("published updates enable did not confirm migration: %v", err)
-	}
-	for _, value := range []string{fixtureTicket, fixtureID, fixtureVerifier, token} {
-		if bytes.Contains(out, []byte(value)) {
-			t.Fatal("migration exposed enrollment details")
+	// The old signed helper first enables updates, then performs a managed upgrade.
+	for _, step := range []struct {
+		command, version string
+		binary           []byte
+	}{
+		{"enable", migrationPrevious, previous},
+		{"apply", migrationTarget, target},
+	} {
+		before = s.last.Load()
+		out, err := exec.CommandContext(ctx, helper, "updates", step.command).CombinedOutput()
+		if err != nil || !bytes.Contains(out, []byte("Updated agent and verified the first report: "+step.version)) {
+			t.Fatalf("published updates %s did not confirm %s: %v", step.command, step.version, err)
 		}
+		for _, value := range []string{fixtureTicket, fixtureID, fixtureVerifier, token} {
+			if bytes.Contains(out, []byte(value)) {
+				t.Fatal("migration exposed enrollment details")
+			}
+		}
+		verifyIdentity()
+		verifyHostedReporter(t, h, step.binary)
+		after, status := s.last.Load(), s.status.Load()
+		if after.Version != step.version || after.ReportedAt <= before.ReportedAt || !status.Managed || status.State != "current" || status.Latest != step.version || status.UpdatedAt <= 0 {
+			t.Fatal("missing fresh accepted report or completion status")
+		}
+		state, err := h.journal()
+		if err != nil || !publishedSchedulerPresent() || !state.Managed || state.Current != step.version || state.Pending != "" || state.Failed != "" {
+			t.Fatal("missing schedule or unexpected migration journal")
+		}
+		t.Log("published updates", step.command, "verified", step.version, "active scheduler, original identity and fresh reporting")
 	}
-	verifyIdentity()
-	verifyHostedReporter(t, h, target)
-	after, status := s.last.Load(), s.status.Load()
-	if after.Version != migrationTarget || after.ReportedAt <= before.ReportedAt || !status.Managed || status.State != "current" || status.Latest != migrationTarget || status.UpdatedAt <= 0 {
-		t.Fatal("missing fresh accepted report or completion status")
-	}
-	state, err := h.journal()
-	if err != nil || !publishedSchedulerPresent() || !state.Managed || state.Current != migrationTarget || state.Pending != "" || state.Failed != "" {
-		t.Fatal("missing schedule or unexpected migration journal")
-	}
-	t.Log("published updates enable verified v1.5.0, active scheduler, original identity and fresh reporting")
 }

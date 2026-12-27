@@ -2,6 +2,12 @@
 
 ## Distribution · 27 Dec 2026
 
+[Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.
+
+All nine downloads matched the signed manifest or GitHub digests. Check the three native logs for both updates, original service credentials, a running scheduler and fresh reports before advancing downstream pins. No additional release is triggered.
+
+## Distribution · 27 Dec 2026
+
 Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
 
 See [#116](https://github.com/shady-labs/downbad-interface/issues/116). The version bump triggers protected signing only after native CI and packaging. Verify all nine downloads, then exercise the signed upgrade on clean hosts before promoting pins. Keep v1.5.1 available for compatibility. Pause updates locally if necessary.
