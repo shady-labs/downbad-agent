@@ -1,8 +1,10 @@
 # pninefive agent
 
+**[Ongoing Delhi hosting](docs/probe.md)** · A 24-hour trial runs with its window open. A trusted invitation can skip the trial, or the coordinator can offer ongoing hosting later. Only the volunteer can accept and approve a Windows service. It starts at boot, checks for signed worker updates and supports local pause and removal.
+
 [Existing installations and recovery](docs/compatibility.md) · Keep the saved origin and service when upgrading.
 
-**[Delhi volunteer probe](docs/probe.md)** · The [quick test](https://pninefive.xyz/delhi) is optional. Invited Windows x64 volunteers accept a private link in their default browser, verify the separate signed program, then double-click it. Match eight characters on that PC and choose **Confirm this PC**. Wait for a fresh accepted reading. Keep the program open during the agreed trial, up to 24 hours. No device ID exchange, admin access, monitoring agent or MCP required. Existing agents never volunteer automatically.
+**[Delhi volunteer probe](docs/probe.md)** · The [quick test](https://pninefive.xyz/delhi) is optional. Invited Windows x64 volunteers accept a private link in their default browser, verify the separate signed program, then double-click it. Match eight characters on that PC and choose **Confirm this PC**. Wait for a fresh accepted reading. Keep the trial window open. Only ongoing installation and service controls need Windows administrator approval. No device ID exchange, monitoring agent or MCP required. Existing agents never volunteer automatically. The disposable Windows check uses the real Service Control Manager.
 
 [Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.
 

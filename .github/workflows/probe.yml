@@ -5,12 +5,15 @@ on:
     paths:
       - 'cmd/pninefive-probe/**'
       - 'scripts/build-probe.sh'
+      - 'scripts/test-probe-service.ps1'
+      - 'cmd/probe-release/**'
+      - 'internal/proberelease/**'
       - 'docs/probe*.md'
       - '.github/workflows/probe.yml'
   workflow_dispatch:
     inputs:
       version:
-        description: Type probe-v0.2.0 to publish the Windows pilot
+        description: Type probe-v0.3.0 to publish the Windows pilot
         required: true
         type: string
 
@@ -31,6 +34,11 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Rehearse install, service controls and removal
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./scripts/test-probe-service.ps1
       - name: Test isolated lifecycle and compile pilot
         shell: bash
         run: |
@@ -38,7 +46,8 @@ jobs:
           go test -count=1 -v ./cmd/pninefive-probe
           bash scripts/build-probe.sh
   publish:
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-v0.2.0'
+    environment: agent-release
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-v0.3.0'
     needs: rehearse
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -47,7 +56,7 @@ jobs:
       actions: read
       id-token: write
     env:
-      TAG: probe-v0.2.0
+      TAG: probe-v0.3.0
       ASSET: pninefive-probe-windows-amd64.exe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -69,6 +78,11 @@ jobs:
           set -euo pipefail
           go mod verify
           bash scripts/build-probe.sh
+      - name: Sign and verify the Windows service update manifest
+        env:
+          AGENT_SIGNING_SEED: ${{ secrets.AGENT_SIGNING_SEED }}
+          AGENT_VERIFY_KEY: ${{ vars.AGENT_VERIFY_KEY }}
+        run: go run ./cmd/probe-release
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.5
@@ -85,8 +99,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" "dist-probe/$ASSET" "dist-probe/$ASSET.sigstore.json" dist-probe/SHA256SUMS \
-            --draft --prerelease --target "$GITHUB_SHA" --title "pninefive Delhi probe v0.2.0 · Windows x64" --notes-file docs/probe-release.md
+          gh release create "$TAG" "dist-probe/$ASSET" "dist-probe/$ASSET.sigstore.json" dist-probe/SHA256SUMS dist-probe/probe-update.txt \
+            --draft --prerelease --target "$GITHUB_SHA" --title "pninefive Delhi probe v0.3.0 · Windows x64" --notes-file docs/probe-release.md
           gh release download "$TAG" --dir downloaded
           diff -r dist-probe downloaded
           (cd downloaded && sha256sum -c SHA256SUMS)

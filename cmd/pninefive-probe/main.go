@@ -23,6 +23,12 @@ func fail(err error) {
 }
 
 func main() {
+	if handled, err := hostCommand(os.Args[1:]); handled {
+		if err != nil {
+			fail(err)
+		}
+		return
+	}
 	if elevated() {
 		fail(errors.New("Use a regular account without administrator privileges."))
 	}
@@ -181,13 +187,15 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 	return err
 }
 
+var probeClient = client
+
 func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 	pin := decode(coordinatorKey, ed25519.PublicKeySize)
 	if pin == nil {
 		return errors.New("missing approved publisher configuration")
 	}
 	key, device := s.identity()
-	w := worker{device, key, pin, client()}
+	w := worker{device, key, pin, probeClient()}
 	if paused(root) {
 		return errPaused
 	}
@@ -210,7 +218,11 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 		}
 	}()
 	defer func() { cancel(); <-done }()
-	fmt.Println("pninefive · New Delhi    |    Keep this window open. Press Ctrl+C to stop.")
+	if s.background {
+		fmt.Println("ready")
+	} else {
+		fmt.Println("pninefive · New Delhi    |    Keep this window open. Press Ctrl+C to stop.")
+	}
 	if connect {
 		fmt.Println("Checking your invitation…")
 		if err := w.pair(ctx, root, s, openPairing, os.Stdout); err != nil {
@@ -223,6 +235,7 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 	}
 	fmt.Println("Waiting for a signed assignment.")
 	var delay time.Duration
+	var nextMode time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -230,12 +243,25 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 		case <-time.After(delay):
 		}
 		now := time.Now()
-		if s.Ended || now.UnixMilli() < max(s.LastPoll, s.LastCheck, s.LastPair) || s.Start > 0 && now.Sub(time.UnixMilli(s.Start)) >= day {
-			return errEnded
+		if err := s.window(now); err != nil {
+			return err
 		}
 		if s.quiet(now) {
 			delay = 30 * time.Second
 			continue
+		}
+		if connect && !now.Before(nextMode) {
+			ongoing, err := w.checkHosting(ctx, root, s)
+			if ongoing {
+				return offerService(root)
+			}
+			if err != nil && nextMode.IsZero() {
+				return err
+			}
+			if err == errStopped {
+				return err
+			}
+			nextMode = now.Add(5 * time.Minute)
 		}
 		due := max(s.LastPoll+60000, s.LastCheck+300000)
 		if due > now.UnixMilli() {
@@ -253,6 +279,12 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 				return e
 			}
 			return err
+		case errLimit:
+			if !s.background {
+				return err
+			}
+			delay = time.Until(time.UnixMilli(s.Start).Add(day))
+			continue
 		case errJob, errExchange:
 			fmt.Fprintln(os.Stderr, err)
 		case nil:

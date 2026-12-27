@@ -17,3 +17,5 @@ func restricted(info os.FileInfo) bool {
 
 // The local Unix identity is a private file restricted to its owner.
 func protect(b []byte, _ bool) ([]byte, error) { return b, nil }
+
+func seal(b []byte, _ bool) ([]byte, error) { return protect(b, true) }
