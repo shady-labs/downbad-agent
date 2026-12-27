@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- QA only. Confirm the documented systemd parent permissions on isolated runners and try the available Mac ARM64 pool.
+
 - Verify signed Linux systemd updates on disposable x64 and ARM64 hosts in the temporary QA branch.
 
 - QA branch only. Rehearse the existing signed upgrade path on native ARM64 hosts without publishing a release.

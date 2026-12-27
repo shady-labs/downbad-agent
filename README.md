@@ -1,5 +1,7 @@
 # pninefive agent
 
+The QA fixture uses the supported root-owned service directory and a separate standard macOS 15 ARM fallback while macOS 26 is queued.
+
 The standalone systemd fixture uses disposable Linux VMs and a synthetic credential. No host migration is enabled.
 
 Temporary #49 QA branch only. This uses disposable ARM64 runners and #53 source with the published updater rehearsal. Do not merge.

@@ -122,7 +122,10 @@ func TestDisposableSystemd(t *testing.T) {
 		since := host.last.Load().ReportedAt
 		out, e := exec.CommandContext(t.Context(), helper, "updates", step.cmd, "linux").CombinedOutput()
 		if e != nil || !bytes.Contains(out, []byte("Updated agent and verified the first report: "+step.version)) {
-			t.Fatal("signed update failed", step.cmd, e)
+			if bytes.Contains(out, []byte(token)) {
+				t.Fatal("unsafe helper output")
+			}
+			t.Fatal("signed update failed", step.cmd, e, string(out))
 		}
 		verify(step.version, step.b, since)
 		st := host.status.Load()

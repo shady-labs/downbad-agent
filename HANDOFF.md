@@ -1,5 +1,9 @@
 # pninefive agent handoff
 
+## QA retry · 27 Dec 2026
+
+Agent #49, web #125. Windows ARM64 and Docker ARM64 passed. The first custom Linux run reported successfully but the helper stopped at enable. Verify permissions, signed upgrades and opt-out on clean VMs. macOS 26 queued. Try the standard macOS 15 pool. No release. QA records results and closes the draft.
+
 ## Temporary systemd checks · 27 Dec 2026
 
 Agent #49, web #125. Add Linux systemd coverage to draft #55 using test-only loopback data. The earlier ARM runs remain separate. Local fixture compile and YAML checks precede hosted verification. No release. QA owner records results and removes the draft branch.

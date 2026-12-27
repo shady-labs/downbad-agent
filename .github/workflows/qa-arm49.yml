@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04-arm, macos-26, windows-11-arm]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -116,4 +116,14 @@ jobs:
           go version
           cp .github/systemd_linux_test.go cmd/downbad-agent/
           go test -c -o "$RUNNER_TEMP/system-fixture" ./cmd/downbad-agent
+          # The updater requires root ownership and mode 0755 on its parent.
+          # Restore the original permissions as soon as the fixture exits.
+          test ! -L /opt
+          test ! -e /opt/downbad-agent
+          old_mode=$(stat -c %a /opt)
+          old_owner=$(stat -c %u:%g /opt)
+          echo "Disposable VM /opt owner=$old_owner permissions=$old_mode"
+          trap 'sudo chown "$old_owner" /opt && sudo chmod "$old_mode" /opt' EXIT
+          sudo chown root:root /opt
+          sudo chmod 0755 /opt
           sudo env DOWNBAD_CLEAN_HOST="$DOWNBAD_CLEAN_HOST" GITHUB_ACTIONS="$GITHUB_ACTIONS" "$RUNNER_TEMP/system-fixture" -test.v -test.timeout=10m -test.run='^TestDisposableSystemd$'
