@@ -2,13 +2,15 @@
 
 The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name. See [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) for rollout details.
 
+New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. Earlier signed builds continue to use the original host.
+
 [Current priorities and pending decisions](HANDOFF.md#current-priorities-and-pending-decisions) · [Live delivery board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md)
 
 For work still on a branch, check the [open PRs](https://github.com/shady-labs/downbad-agent/pulls) and their [parallel work notes](AGENTS.md#keep-parallel-work-visible).
 
 On PRs to master, **Check handoff and docs (advisory)** warns in the Checks tab if HANDOFF.md, README.md or CHANGELOG.md lacks added lines. Opening, reopening or pushing to the PR runs it. Description edits alone do not. The check reviews the cumulative diff and leaves merging available.
 
-Machine approval opens https://overline-pilot.vercel.app/connect directly on the passkey sign-in host. Check this address before approving. The reporting endpoint stays unchanged.
+Start setup at [pninefive.xyz](https://pninefive.xyz/get-started.md). The agent source opens the new site. Previously signed releases, including v1.5.1, open the original passkey site. Use the exact browser link opened by the verified installer. Do not move a code to another host.
 
 ## Recovery after approval
 
@@ -18,7 +20,7 @@ Disabling updates locally takes effect even if the dashboard is unavailable. A s
 
 ## Choose the target first
 
-> Set up monitoring for me using https://cockblock.vercel.app/get-started.md
+> Set up monitoring for me using https://pninefive.xyz/get-started.md
 
 Choose a computer, a remote server or cloud VM, a website or API, or a project. A monitor checks a service. An enrolled server supplies metrics in **Infrastructure**. For both, review the exact endpoint and workspace with the machine and approve the plan once. A working URL check says nothing about whether a server is enrolled.
 
@@ -43,7 +45,7 @@ Exit 0 means the hostname matched and the script found no standard local install
 
 ## Agent updates
 
-**Already connected?** Open [Infrastructure](https://overline-pilot.vercel.app/app#infrastructure), select the existing server, expand **Agent updates**, choose its OS and copy the enable command. Run it once on that machine. This upgrades the running agent now, preserves enrollment, checks and server history, and schedules future updates. Expect a brief reporting gap. Do not add another server or rerun enrollment. Machines without a version may be running a legacy client.
+**Already connected?** Open [Infrastructure](https://pninefive.xyz/app#infrastructure), select the existing server, expand **Agent updates**, choose its OS and copy the enable command. Run it once on that machine. This upgrades the running agent now, preserves enrollment, checks and server history, and schedules future updates. Expect a brief reporting gap. Do not add another server or rerun enrollment. Machines without a version may be running a legacy client.
 
 **New installations** from v1.4.0 schedule signed stable updates by default. To opt out locally, set `DOWNBAD_AUTO_UPDATE=0` in the install process environment. For Docker with a piped shell command set it on the receiving shell. Check Infrastructure after setup. A missing scheduler leaves monitoring running and requires local setup to enable updates.
 
@@ -76,7 +78,7 @@ Docker snapshots report age in seconds when known, completeness, the 50-containe
 
 **Monitoring and AI access are separate.** The agent runs in the background after you close the browser. It sends private machine metrics to your workspace. This setup grants no dashboard access to assistants and installs no MCP client. You can use the dashboard directly, or connect your assistant separately through Integrations → Assistants.
 
-For a new machine, [copy the short prompt](https://cockblock.vercel.app/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
+For a new machine, [copy the short prompt](https://pninefive.xyz/#ai) or verify the matching executable from the [release](https://github.com/shady-labs/downbad-agent/releases) and run it with the argument `enroll`. Keep the original filename or rename it to downbad-agent. On Windows use `downbad-agent.exe enroll` from an Administrator command prompt. No PowerShell script or execution policy change is required. On macOS use `./downbad-agent enroll` in your signed-in desktop account. On Linux run the same command with local Docker and curl. Linux uses the embedded installer after approval. No Go toolchain, CLI login or MCP connection is required.
 
 ### Server metrics and uptime together
 
@@ -102,7 +104,7 @@ Use the environment variable only for that launch. Verify the exact endpoint is 
 ### Connect from the same computer
 
 1. Start enrollment while signed in to your desktop. Your hostname and operating system go to pninefive to begin approval. Linux desktops need xdg-open and a configured browser.
-2. Check that the installer opened `https://overline-pilot.vercel.app/connect` before creating an account or signing in. Continue in the original tab so the pending request stays attached. The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
+2. Check the HTTPS address opened by the verified installer before creating an account or signing in. Continue in the original tab so the pending request stays attached. The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
 3. Verify the computer name and OS, choose the workspace and approve within five minutes. Deny any unfamiliar request. Only the initiating installer receives the installation ticket.
 4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. For a new server requiring Docker discovery or custom private checks, use **Add server** instead of this flow. For an existing server review its current coverage before changing local settings. Follow device policy for applications without Apple or Microsoft code signing.
 
@@ -126,7 +128,7 @@ Choose an epic for a coordinated release or pick an unblocked child issue to con
 
 [GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native tests run on Linux, Windows and [standard Intel macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`macos-26-intel`) to avoid the hosted Apple silicon queue. Linux also rehearses the six builds, including Darwin arm64, and release notes. A cross-build does not exercise a native Apple silicon runtime. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Managed hosts check for signed stable releases. Earlier installations need a local opt-in. The API and dashboard distribute separately pinned downloads.
 
-Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/cockblock-api/releases) stay available.
+Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/downbad-infra/releases) stay available.
 
 Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
 

@@ -9,11 +9,11 @@
 
 {{if and .Signature (eq (len .Rows) 3)}}For host metrics and uptime together, see [combined enrollment]({{.Readme}}#server-metrics-and-uptime-together). From v1.5.0, the installer can prefill a public URL or TCP endpoint. Confirm the machine, workspace and endpoint with **Connect & monitor**. Check the first host report and the uptime result separately. Existing servers can add coverage in Infrastructure without reinstalling.
 
-For a new machine, use [Set up with AI](https://cockblock.vercel.app/#ai) or download and verify the executable for your OS and CPU below. Run it with the **enroll** argument in a private terminal. Confirm the machine and workspace in your browser within five minutes. The desktop check normally needs no code. On a headless host or if no tab opens, open the displayed link on a trusted device. Enter the private terminal code only if asked. Wait for service health and the first report. No MCP connection is needed.
+For a new machine, use [Set up with AI](https://pninefive.xyz/#ai) or download and verify the executable for your OS and CPU below. Run it with the **enroll** argument in a private terminal. Confirm the machine and workspace in your browser within five minutes. The desktop check normally needs no code. On a headless host or if no tab opens, open the displayed link on a trusted device. Enter the private terminal code only if asked. Wait for service health and the first report. No MCP connection is needed.
 
 Windows needs Administrator permission and runs the executable directly. No PowerShell script is required. On macOS use the signed-in account. Linux uses local Docker and curl. The release manifest is signed by the project. The binaries do not carry Microsoft or Apple signatures.
 
-Prefer manual enrollment or need private checks? {{end}}Open [pninefive](https://overline-pilot.vercel.app/app) and choose **Infrastructure → Add server**. Select the server’s operating system and run the one-time command on that machine. Keep the enrollment code private.
+Prefer manual enrollment or need private checks? {{end}}Open [pninefive](https://pninefive.xyz/app) and choose **Infrastructure → Add server**. Select the server’s operating system and run the one-time command on that machine. Keep the enrollment code private.
 
 The dashboard may install a different version. {{if or .Rows .Installer}}For this exact release, use the files attached below.{{end}}
 {{if .Rows}}

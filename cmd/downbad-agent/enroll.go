@@ -18,7 +18,7 @@ import (
 )
 
 // The hosted binary has no runtime origin override. CI links a loopback receiver.
-var enrollmentOrigin = "https://cockblock.vercel.app"
+var enrollmentOrigin = "https://pninefive.xyz"
 
 type approval struct {
 	MonitorTarget                                       string `json:"monitorTarget,omitempty"`

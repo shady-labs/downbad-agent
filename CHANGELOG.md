@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. Earlier signed builds continue to use the original host.
+
 - Use pninefive in enrollment, service descriptions, recovery messages and future release notes. [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116).
 
 - Cover an unverifiable installation path consistently on Windows, Linux and macOS.

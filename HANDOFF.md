@@ -1,12 +1,12 @@
 # pninefive agent handoff
 
-## pninefive transition · 27 Dec 2026
+## pninefive rollout · 27 Dec 2026
 
-[Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) · Local branch `brand/pninefive` across all four repositories. Use pninefive in enrollment, service descriptions, recovery messages and future release notes. The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name.
+[Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) · New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. Earlier signed builds continue to use the original host.
 
-Go vet, race tests, installer shell syntax, release plan tests, six local cross-builds and both Windows test builds passed. No native Windows or Linux install, signing or publication was performed.
+Go vet, race tests, release rehearsal checks, installer syntax, six cross-builds and both Windows test builds passed. Keep signed v1.5.1 downloads intact.
 
-Pending maintainer review. Review copy with the next approved release. Verify fresh installs, upgrades and signed assets before moving any download pins. No production change.
+The release owner verifies the API before the web rollout, then the agent source and skills. Track final deployment checks on the epic. Preserve previous hosts, published downloads, updater paths, migration guards and the single scheduler. Revert the affected PR or restore the last working deployment if needed.
 
 ## Current priorities and pending decisions
 
@@ -69,7 +69,7 @@ Master’s version change requests publication. Signing still requires environme
 
 ## Historical release context
 
-The first v1.3.0 run was stopped before publication. Production redirects workspace sessions to overline-pilot.vercel.app. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
+The first v1.3.0 run was stopped before publication. At that release, workspace sessions redirected to the original pilot host. Use that exact HTTPS origin for the browser link and local proof. Check both sites’ data-app-origin before changing domains. Repeat clean native jobs and publish from the corrected master via the manual workflow.
 
 ## Sprint 4.6 · v1.3.0
 
