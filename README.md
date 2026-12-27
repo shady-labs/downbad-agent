@@ -1,5 +1,7 @@
 # pninefive agent
 
+Temporary #49 QA branch only. This uses disposable ARM64 runners and #53 source with the published updater rehearsal. Do not merge.
+
 [Existing installations and recovery](docs/compatibility.md) · Keep the saved origin and service when upgrading.
 
 **[Delhi volunteer probe](docs/probe.md)** · The [quick test](https://pninefive.xyz/delhi) is optional. Invited Windows x64 volunteers accept a private link in their default browser, verify the separate signed program, then double-click it. Match eight characters on that PC and choose **Confirm this PC**. Wait for a fresh accepted reading. Keep the program open during the agreed trial, up to 24 hours. No device ID exchange, admin access, monitoring agent or MCP required. Existing agents never volunteer automatically.

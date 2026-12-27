@@ -1,5 +1,9 @@
 # pninefive agent handoff
 
+## Temporary ARM64 checks · 27 Dec 2026
+
+Agent #49, web #125. Run #53 on isolated Linux, macOS and Windows ARM64 runners with a local approval receiver. Source vet, race and cross-build checks passed. Native results pending. Keep v1.5.2 and the release workflow unchanged. QA owner records evidence on #49, closes the draft and removes this branch.
+
 ## Origin continuity · 27 Dec 2026
 
 [Agent #49](https://github.com/shady-labs/downbad-agent/issues/49) under [web #125](https://github.com/shady-labs/downbad-interface/issues/125). [Compatibility matrix and recovery](docs/compatibility.md). Retain signed v1.5.2, the publisher and stored origins. No host changes or new release.
