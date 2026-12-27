@@ -38,6 +38,7 @@ type state struct {
 	Start                 int64
 	LastPoll              int64
 	LastCheck             int64
+	LastPair              int64 `json:",omitempty"`
 	QuietFrom, QuietUntil int
 	LimitMiB              int
 	Reserved              int
@@ -60,17 +61,25 @@ func (s *state) quiet(t time.Time) bool {
 
 // One short pilot per identity. Never reset on midnight, restart or a clock
 // rollback. Conservative accounting charges 64 KiB for each TLS connection.
-func (s *state) reserve(now time.Time, check bool) error {
+func (s *state) active(now time.Time) error {
 	t := now.UnixMilli()
 	if s.Start == 0 {
 		s.Start = t
 	}
-	if s.Ended || t < s.Start || t-s.Start >= day.Milliseconds() || t < s.LastPoll || t < s.LastCheck {
+	if s.Ended || t < s.Start || t-s.Start >= day.Milliseconds() || t < max(s.LastPair, s.LastPoll, s.LastCheck) {
 		return errEnded
 	}
 	if s.quiet(now) {
 		return errPaused
 	}
+	return nil
+}
+
+func (s *state) reserve(now time.Time, check bool) error {
+	if err := s.active(now); err != nil {
+		return err
+	}
+	t := now.UnixMilli()
 	if s.LastCheck != 0 && t-s.LastCheck < 300000 {
 		return errLimit
 	}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide invited Windows x64 hosts through browser pairing in the standalone Delhi probe. Open the verified program, confirm a matching code and keep it open to contribute. The first accepted result includes the local transfer reservation and limit. The regular agent stays unchanged.
+
 - Add the [invite-only Delhi probe](docs/probe.md) as a separate foreground program with a fixed target, browser consent, local limits and independently signed Windows x64 prerelease workflow. Existing monitoring installations do not change.
 
 - [Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.

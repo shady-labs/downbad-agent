@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Guided Delhi pilot · 27 Dec 2026
+
+[Worker #50](https://github.com/shady-labs/downbad-agent/issues/50) · [web #132](https://github.com/shady-labs/downbad-interface/issues/132). Windows x64 hosts open the private invitation, accept the terms, verify and double-click the portable [probe](docs/probe.md). Confirmation requires matching eight characters on the PC and the default browser. Keep the program open and check for an accepted reading. The signed result reports the transfer budget reserved and its configured limit. The old CLI remains available. Existing monitoring agents stay on v1.5.2.
+
+Local Go vet and race suites, deterministic pairing scenarios, release-plan checks, workflow syntax, six cross-builds of both programs, Windows test compilation and two matching Windows x64 probe builds passed. Release owner should verify the API, hosted Windows rehearsal, approved manual `probe-v0.2.0` prerelease and download before promoting the guided web flow. See the PR for live evidence. No invitations or real PC activity in these tests. Confirm retention, consent, costs and cutoff before issuing a link. The coordinator still owns real Windows browser launch, resource use, coexistence and removal. If needed, stop dispatch, revoke the pairing and stop the foreground program. Preserve earlier signed downloads.
+
 ## Invite-only Delhi pilot · 27 Dec 2026
 
 [Worker #50](https://github.com/shady-labs/downbad-agent/issues/50) under [web #132](https://github.com/shady-labs/downbad-interface/issues/132). The [standalone probe](docs/probe.md) requires an approved public device ID, private browser consent and an explicit foreground launch. Keep managed v1.5.2 and its installer pins intact. No host has been enrolled by this change.

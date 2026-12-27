@@ -54,15 +54,17 @@ type job struct {
 }
 
 type result struct {
-	Version int    `json:"v"`
-	Type    string `json:"type"`
-	Device  string `json:"device"`
-	ID      string `json:"id"`
-	At      int64  `json:"at"`
-	Status  int    `json:"status"`
-	First   int64  `json:"firstMs"`
-	Total   int64  `json:"totalMs"`
-	Error   string `json:"error"`
+	Version     int    `json:"v"`
+	Type        string `json:"type"`
+	Device      string `json:"device"`
+	ID          string `json:"id"`
+	At          int64  `json:"at"`
+	Status      int    `json:"status"`
+	First       int64  `json:"firstMs"`
+	Total       int64  `json:"totalMs"`
+	Error       string `json:"error"`
+	ReservedKiB int    `json:"reservedKiB,omitempty"`
+	LimitMiB    int    `json:"limitMiB,omitempty"`
 }
 
 func decode(s string, n int) []byte {
@@ -127,7 +129,7 @@ func (w worker) post(ctx context.Context, path string, payload any) ([]byte, err
 	case 403, 404, 410:
 		return nil, errStopped
 	case 200:
-		if path == "poll" {
+		if path == "poll" || path == "pair" {
 			b, err := bounded(res.Body)
 			if err == nil && len(b) > 0 {
 				return b, nil

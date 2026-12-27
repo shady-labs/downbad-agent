@@ -281,7 +281,7 @@ func TestWorkerRound(t *testing.T) {
 				case endpoint + "result":
 					results++
 					var v result
-					if !strictJSON(payload, &v) || v.ID != j.ID || v.Type != "result" || v.Device != w.device {
+					if !strictJSON(payload, &v) || v.ID != j.ID || v.Type != "result" || v.Device != w.device || v.ReservedKiB != 192 || v.LimitMiB != 128 {
 						t.Fatal("result fields")
 					}
 					if tc == "success" && v.Status != 200 || tc == "redirect" && v.Status != 302 || tc == "oversize" && (v.Status != 0 || v.Error != "oversize") {

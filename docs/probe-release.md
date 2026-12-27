@@ -14,14 +14,14 @@ cosign verify-blob --bundle "$probe.sigstore.json" --certificate-identity "https
 if ($LASTEXITCODE -ne 0) { throw "Publisher verification failed" }
 ```
 
-The bundle covers the executable. This is a GitHub workflow signature, not a Windows Authenticode certificate.
+The Sigstore bundle authenticates the binary and the GitHub release workflow. Windows may still show an unknown publisher because there is no Windows Authenticode certificate.
 
 ### For the invited volunteer
 
-1. Agree on permission to test this connection, operating hours, data budget and stop time with the coordinator.
-2. Run `.\pninefive-probe-windows-amd64.exe init` offline. Share only the displayed **public device ID** privately with the coordinator.
-3. Open [the Delhi pilot](https://pninefive.xyz/delhi/pilot) yourself. Enter the private invitation there, confirm the same device ID, review the policy and choose whether to consent. Keep invite codes, keys and cookies out of chat and screenshots.
-4. Only after approval, run `.\pninefive-probe-windows-amd64.exe run` and keep the window open. Wait for an accepted reading and check the pilot page. Pairing alone does not confirm a reading.
-5. Press Ctrl+C to stop. Revoke and delete the pairing in the browser, then run `.\pninefive-probe-windows-amd64.exe remove` and delete the executable. If browser access is lost, ask the coordinator for server-side deletion.
+1. Agree on the connection, time window, resource budget and data handling with the coordinator. Open the private invitation in your default Windows browser and review the terms. The [quick test](https://pninefive.xyz/delhi) is optional.
+2. Once you have accepted, verify the files above. Double-click the verified EXE without administrator rights. It opens a new tab in the same default browser.
+3. Compare all eight characters on the screen with the program you just opened. Choose **Confirm this PC** within five minutes only if they match exactly and the invitation is still valid. Never forward links, keys, codes or screenshots. No device ID exchange is required.
+4. Keep the window open. The probe starts automatically after confirmation. Check [pilot activity](https://pninefive.xyz/delhi/pilot) for a fresh accepted result. Pairing alone does not prove a check was received.
+5. Press Ctrl+C at or before the agreed stop time. Revoke and delete the pairing in the browser. From the verified folder run `.\pninefive-probe-windows-amd64.exe remove` in PowerShell and delete the executable. If browser access is lost, ask the coordinator for server-side deletion.
 
-[Local controls, budgets and troubleshooting](https://github.com/shady-labs/downbad-agent/blob/probe-v0.1.0/docs/probe.md)
+[Local controls, budgets and troubleshooting](https://github.com/shady-labs/downbad-agent/blob/probe-v0.2.0/docs/probe.md)
