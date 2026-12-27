@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Offer Windows volunteers a background probe after explicit ongoing consent. Verify signed worker updates separately from monitoring releases.
+- Offer Windows volunteers a background probe after explicit ongoing consent. Verify signed worker updates separately from monitoring releases. Move the Windows service rehearsal after Go initialization.
 
 - Document installed origins and recovery. Exercise unavailable origins, redirects and a Docker restart with both mounts retained during the signed upgrade rehearsal.
 

@@ -34,17 +34,17 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Rehearse install, service controls and removal
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./scripts/test-probe-service.ps1
       - name: Test isolated lifecycle and compile pilot
         shell: bash
         run: |
           set -euo pipefail
           go test -count=1 -v ./cmd/pninefive-probe
           bash scripts/build-probe.sh
-      - name: Rehearse install, service controls and removal
-        shell: pwsh
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: ./scripts/test-probe-service.ps1
   publish:
     environment: agent-release
     if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-v0.3.0'

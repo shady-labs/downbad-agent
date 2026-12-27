@@ -14,9 +14,11 @@ import (
 
 // The disposable SCM test installs the Go test executable itself. Only test
 // builds have this entry point, and no HTTP can leave the test process.
-func init() {
+// The Windows SCM callback enters Go on another thread. Run it only after
+// package initialization has completed, just as in the production executable.
+func TestMain(m *testing.M) {
 	if len(os.Args) != 2 || (os.Args[1] != "service" && os.Args[1] != "worker") {
-		return
+		os.Exit(m.Run())
 	}
 	probeReleaseKey = ""
 	coordinatorKey = b64.EncodeToString(make([]byte, ed25519.PublicKeySize))
