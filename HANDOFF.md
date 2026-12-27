@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Distribution · 27 Dec 2026
+
+Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
+
+See [#116](https://github.com/shady-labs/downbad-interface/issues/116). The version bump triggers protected signing only after native CI and packaging. Verify all nine downloads, then exercise the signed upgrade on clean hosts before promoting pins. Keep v1.5.1 available for compatibility. Pause updates locally if necessary.
+
 ## pninefive rollout · 27 Dec 2026
 
 [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) · New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) still open the original approval host. Keep the original browser tab for that installation. Changing hosts mid-approval breaks the local confirmation.
