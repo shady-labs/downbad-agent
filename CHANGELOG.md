@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the [invite-only Delhi probe](docs/probe.md) as a separate foreground program with a fixed target, browser consent, local limits and independently signed Windows x64 prerelease workflow. Existing monitoring installations do not change.
+
 - [Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.
 
 - Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.

@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Invite-only Delhi pilot · 27 Dec 2026
+
+[Worker #50](https://github.com/shady-labs/downbad-agent/issues/50) under [web #132](https://github.com/shady-labs/downbad-interface/issues/132). The [standalone probe](docs/probe.md) requires an approved public device ID, private browser consent and an explicit foreground launch. Keep managed v1.5.2 and its installer pins intact. No host has been enrolled by this change.
+
+Local Go vet and race tests passed, with six cross-builds of both executables, probe test compilation and two identical Windows x64 builds. Synthetic lifecycle and transport checks use disposable state. The release owner should verify hosted Windows tests and green master, then publish probe-v0.1.0 through the separate manual workflow and verify the downloaded bundle. See the PR for current release evidence. Keep invitations closed pending operator approval, the [baseline](https://github.com/shady-labs/downbad-interface/issues/133) and review of [pilot controls](https://github.com/shady-labs/downbad-infra/issues/162). The pilot coordinator owns real Windows resource and removal checks. To withdraw, halt assignments, revoke access and remove the separate probe.
+
 ## Distribution · 27 Dec 2026
 
 [Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.

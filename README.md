@@ -1,5 +1,7 @@
 # pninefive agent
 
+**[Delhi volunteer probe](docs/probe.md)** · A separate invitation-only Windows x64 pilot checks one pninefive endpoint. The [manual guide](https://pninefive.xyz/delhi) works without an account. Use only a verified, signed probe release after agreeing on the trial. Existing agents never volunteer automatically.
+
 [Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.
 
 Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
