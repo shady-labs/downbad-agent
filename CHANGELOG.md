@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use pninefive in enrollment, service descriptions, recovery messages and future release notes. [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116).
+
 - Cover an unverifiable installation path consistently on Windows, Linux and macOS.
 - Align enrollment instructions with the server and public check choices.
 

@@ -1,4 +1,6 @@
-# down bad agent
+# pninefive agent
+
+The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name. See [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) for rollout details.
 
 [Current priorities and pending decisions](HANDOFF.md#current-priorities-and-pending-decisions) · [Live delivery board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md)
 
@@ -99,7 +101,7 @@ Use the environment variable only for that launch. Verify the exact endpoint is 
 
 ### Connect from the same computer
 
-1. Start enrollment while signed in to your desktop. Your hostname and operating system go to down bad to begin approval. Linux desktops need xdg-open and a configured browser.
+1. Start enrollment while signed in to your desktop. Your hostname and operating system go to pninefive to begin approval. Linux desktops need xdg-open and a configured browser.
 2. Check that the installer opened `https://overline-pilot.vercel.app/connect` before creating an account or signing in. Continue in the original tab so the pending request stays attached. The browser may ask to contact a local device. For this request, the site checks a temporary listener on 127.0.0.1. No code is needed when that check succeeds.
 3. Verify the computer name and OS, choose the workspace and approve within five minutes. Deny any unfamiliar request. Only the initiating installer receives the installation ticket.
 4. Wait for a running service and a first report. If interrupted, check Infrastructure before retrying. Existing installs need no action. For a new server requiring Docker discovery or custom private checks, use **Add server** instead of this flow. For an existing server review its current coverage before changing local settings. Follow device policy for applications without Apple or Microsoft code signing.
@@ -153,7 +155,7 @@ A single-use install code expires after 15 minutes. Only the first successful cl
 
 For `agent-v1.1.0` and newer, run the Windows install command in PowerShell 5.1 or later opened as **Administrator** on x64 or ARM64. The command downloads the unsigned release executable and verifies its SHA-256 digest. Review your device policy before installing it.
 
-The installer registers **down bad Agent** (`DownBadAgent`) in Windows Services and starts it. It runs under Windows’ built-in **Local Service** account and starts automatically at boot. It continues when you sign out and runs without a console window. The machine must be awake and online to report. Open `services.msc` to see its state, startup type and account. In Event Viewer, open **Windows Logs → Application** and filter for source `DownBadAgent` to see start, stop and reporting errors.
+The installer registers `DownBadAgent` in Windows Services and starts it. It runs under Windows’ built-in **Local Service** account and starts automatically at boot. It continues when you sign out and runs without a console window. The machine must be awake and online to report. Open `services.msc` to see its state, startup type and account. In Event Viewer, open **Windows Logs → Application** and filter for source `DownBadAgent` to see start, stop and reporting errors.
 
 The service sends CPU, memory, disk usage for the agent’s volume, aggregate network counters, OS and kernel version, CPU architecture and core count, and uptime to the dashboard over outbound HTTPS about every 30 seconds. Optional private checks also send check labels, protocol, results, latency and HTTP status. The targets stay in the local `checks` file and install command. The agent opens no inbound ports. A Windows install needs PowerShell and uses native counters. Docker discovery is available on Linux and macOS.
 
@@ -284,7 +286,7 @@ Use only services you administer. The installer command contains reversible base
 
 ## Manual installation from source
 
-For manual setup, use the workspace API to POST a name to `/v1/servers` without the install flag. Save the returned token as `OVERLINE_TOKEN` and the dashboard origin as `OVERLINE_URL` on that Linux host in a private file called `overline.env`. Set permissions to 600. Each token can send reports for one server. To revoke it and erase the history, remove the server in down bad. Register again if you lose the token.
+For manual setup, use the workspace API to POST a name to `/v1/servers` without the install flag. Save the returned token as `OVERLINE_TOKEN` and the dashboard origin as `OVERLINE_URL` on that Linux host in a private file called `overline.env`. Set permissions to 600. Each token can send reports for one server. To revoke it and erase the history, remove the server in pninefive. Register again if you lose the token.
 
 Set `OVERLINE_URL` to the reachable HTTPS origin of your deployment. HTTP is supported on loopback for local testing only. The URL copied from a localhost dashboard points to the machine running the agent. The agent opens outbound connections and requires no inbound port.
 
@@ -309,6 +311,6 @@ With Go 1.27.5 or newer, run `go build -o overline-agent ./cmd/downbad-agent`. R
 
 ## Reading the dashboard
 
-The first sample takes about one second. Subsequent reports arrive every 30 seconds. down bad keeps the latest 60 reports per server, up to 20 servers per workspace. The dashboard refreshes every five seconds while visible. Numeric metrics are also aggregated for up to 90 days as described in the API README. Waiting means the first report is pending. Offline means more than 90 seconds have passed since the last report, including when the agent loses connectivity. High usage means CPU, RAM or disk usage has reached 90% in the latest report. Infrastructure alerts are opt-in. In Alerts, choose All servers to send webhook updates when problems change and an all-clear on recovery.
+The first sample takes about one second. Subsequent reports arrive every 30 seconds. pninefive keeps the latest 60 reports per server, up to 20 servers per workspace. The dashboard refreshes every five seconds while visible. Numeric metrics are also aggregated for up to 90 days as described in the API README. Waiting means the first report is pending. Offline means more than 90 seconds have passed since the last report, including when the agent loses connectivity. High usage means CPU, RAM or disk usage has reached 90% in the latest report. Infrastructure alerts are opt-in. In Alerts, choose All servers to send webhook updates when problems change and an all-clear on recovery.
 
 CPU excludes idle and I/O wait. RAM uses total minus available memory. Disk uses filesystem capacity minus free blocks. Network shows separate receive and transmit rates across non-loopback interfaces. Virtual bridges can count the same traffic on multiple interfaces. The network chart scales to the largest sample in the displayed history.

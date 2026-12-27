@@ -144,8 +144,8 @@ func scheduleUpdate(h updateHost, path string) error {
 	if h.kind == "linux" {
 		cmd += " linux"
 	}
-	service := "[Unit]\nDescription=down bad signed release check\n[Service]\nType=oneshot\nTimeoutStartSec=10min\nExecStart=" + cmd + "\n"
-	timer := "[Unit]\nDescription=down bad update schedule\n[Timer]\nOnActiveSec=5min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n"
+	service := "[Unit]\nDescription=pninefive signed release check\n[Service]\nType=oneshot\nTimeoutStartSec=10min\nExecStart=" + cmd + "\n"
+	timer := "[Unit]\nDescription=pninefive update schedule\n[Timer]\nOnActiveSec=5min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n"
 	if err = atomicUpdateFile(filepath.Join(dir, name+".service"), []byte(service), 0644); err != nil {
 		return err
 	}

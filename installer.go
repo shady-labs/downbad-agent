@@ -1,4 +1,4 @@
-// Package installer provides the self-contained Linux installer for down bad.
+// Package installer provides the self-contained Linux installer for pninefive.
 // The API pins a release of this module and serves it without network or disk reads.
 package installer
 

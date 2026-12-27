@@ -80,7 +80,7 @@ func TestPublish(t *testing.T) {
 					if name == "custom" && (len(patch) != 2 || !strings.Contains(body, r.Body)) {
 						t.Fatal(patch)
 					}
-					if name == "generated" && (patch["name"] != "down bad agent v2" || !strings.Contains(body, "Generated changes")) {
+					if name == "generated" && (patch["name"] != "pninefive agent v2" || !strings.Contains(body, "Generated changes")) {
 						t.Fatal(patch)
 					}
 					*out.(*release) = release{Tag: "v2", Body: body}

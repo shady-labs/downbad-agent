@@ -13,7 +13,7 @@ For a new machine, use [Set up with AI](https://cockblock.vercel.app/#ai) or dow
 
 Windows needs Administrator permission and runs the executable directly. No PowerShell script is required. On macOS use the signed-in account. Linux uses local Docker and curl. The release manifest is signed by the project. The binaries do not carry Microsoft or Apple signatures.
 
-Prefer manual enrollment or need private checks? {{end}}Open [down bad](https://overline-pilot.vercel.app/app) and choose **Infrastructure → Add server**. Select the server’s operating system and run the one-time command on that machine. Keep the enrollment code private.
+Prefer manual enrollment or need private checks? {{end}}Open [pninefive](https://overline-pilot.vercel.app/app) and choose **Infrastructure → Add server**. Select the server’s operating system and run the one-time command on that machine. Keep the enrollment code private.
 
 The dashboard may install a different version. {{if or .Rows .Installer}}For this exact release, use the files attached below.{{end}}
 {{if .Rows}}

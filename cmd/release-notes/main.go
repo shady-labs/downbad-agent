@@ -172,7 +172,7 @@ func formatRelease(id int64, tag string, publish bool, t *template.Template, cal
 	}
 	patch := map[string]any{"body": body, "draft": false}
 	if r.Name == "" || r.Name == r.Tag {
-		patch["name"] = "down bad agent " + r.Tag
+		patch["name"] = "pninefive agent " + r.Tag
 	}
 	var current release
 	if err := call("GET", path, nil, &current); err != nil {

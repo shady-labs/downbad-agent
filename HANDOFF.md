@@ -1,4 +1,12 @@
-# down bad agent handoff
+# pninefive agent handoff
+
+## pninefive transition · 27 Dec 2026
+
+[Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) · Local branch `brand/pninefive` across all four repositories. Use pninefive in enrollment, service descriptions, recovery messages and future release notes. The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name.
+
+Go vet, race tests, installer shell syntax, release plan tests, six local cross-builds and both Windows test builds passed. No native Windows or Linux install, signing or publication was performed.
+
+Pending maintainer review. Review copy with the next approved release. Verify fresh installs, upgrades and signed assets before moving any download pins. No production change.
 
 ## Current priorities and pending decisions
 

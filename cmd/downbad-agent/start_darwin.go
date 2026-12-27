@@ -24,7 +24,7 @@ func install(dir string, e enrollment) error {
 	if err := writeInstall(dir, e); err != nil {
 		return errors.Join(err, os.RemoveAll(dir))
 	}
-	fmt.Println("Installed down bad in", dir)
+	fmt.Println("Installed pninefive in", dir)
 	return start(dir)
 }
 
@@ -89,7 +89,7 @@ func start(dir string) error {
 			return fmt.Errorf("could not start the login agent: %w", err)
 		}
 	}
-	fmt.Println("down bad starts at login. Check Infrastructure for the first report.")
+	fmt.Println("pninefive starts at login. Check Infrastructure for the first report.")
 	return nil
 }
 func stop(dir string) error {
