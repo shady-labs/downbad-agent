@@ -148,64 +148,27 @@ func approvalOrigin(api string) string {
 	return api
 }
 
+type enrollmentSession struct {
+	setup
+	desktop   *desktopProof
+	start     approval
+	poll      map[string]any
+	deadline  time.Time
+	installed bool
+}
+
 func (s setup) connect(ctx context.Context, name string) error {
 	if !machineName.MatchString(name) {
 		return errors.New("unsupported computer name. Use manual enrollment")
 	}
-	body := map[string]any{"client": "machine", "access": "enroll", "name": name, "platform": runtime.GOOS}
-	if s.monitorTarget != "" {
-		body["monitorTarget"] = s.monitorTarget
-	}
-	var desktop *desktopProof
+	session := enrollmentSession{setup: s}
 	if s.open != nil {
-		desktop, _ = newDesktopProof()
-		if desktop != nil {
-			defer desktop.close()
-			body["port"] = desktop.listener.Addr().(*net.TCPAddr).Port
-			body["challenge"] = desktop.challenge()
-		}
+		session.desktop, _ = newDesktopProof()
+		defer session.desktop.close()
 	}
-	if s.unattended && desktop == nil {
-		return errTerminal
-	}
-	deadline := time.Now().Add(5 * time.Minute)
-	start, err := s.post(ctx, "start", body)
-	// Old servers reject unknown fields before creating a request. Never
-	// repeat a start after a timeout, redirect or ambiguous server failure.
-	legacy := s.monitorTarget == "" && desktop != nil && errors.Is(err, errBadRequest)
-	if legacy {
-		desktop.close()
-		if s.unattended {
-			return errTerminal
-		}
-		delete(body, "port")
-		delete(body, "challenge")
-		start, err = s.post(ctx, "start", body)
-	}
+	link, err := session.begin(ctx, name)
 	if err != nil {
 		return err
-	}
-	if start.MonitorTarget != s.monitorTarget {
-		return errors.New("the server did not confirm this monitoring plan. Nothing installed")
-	}
-	if !requestID.MatchString(start.ID) || !privateCode.MatchString(start.Code) || !verifierPattern.MatchString(start.Verifier) {
-		return errors.New("invalid browser request")
-	}
-	browserOrigin := approvalOrigin(s.origin)
-	link := browserOrigin + "/connect#request=" + start.ID
-	if legacy {
-		link = browserOrigin + "/app#developers?request=" + start.ID
-	}
-	if start.Desktop {
-		if desktop == nil || legacy {
-			return errors.New("unexpected desktop enrollment")
-		}
-		desktop.serve(browserOrigin, start.ID)
-	} else {
-		desktop.close()
-		if s.unattended {
-			return errTerminal
-		}
 	}
 	if s.monitorTarget != "" {
 		fmt.Fprintln(s.out, "Verify the exact uptime target and server together in your browser before approving.")
@@ -217,7 +180,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 		shortcut = keys.C
 	}
 	if !s.unattended {
-		showApproval(s.out, name, browserOrigin, start.Code, link, shortcut != nil)
+		showApproval(s.out, name, approvalOrigin(s.origin), session.start.Code, link, shortcut != nil)
 	} else {
 		fmt.Fprintln(s.out, "Choose the workspace in your browser. If prompted for a code, cancel and retry in a private terminal.")
 	}
@@ -228,14 +191,73 @@ func (s setup) connect(ctx context.Context, name string) error {
 		opened = done
 		go func() { done <- s.open(link) }()
 	}
+	return session.wait(ctx, opened, shortcut)
+}
+
+func (s *enrollmentSession) begin(ctx context.Context, name string) (string, error) {
+	body := map[string]any{"client": "machine", "access": "enroll", "name": name, "platform": runtime.GOOS}
+	if s.monitorTarget != "" {
+		body["monitorTarget"] = s.monitorTarget
+	}
+	desktop := s.desktop
+	if desktop != nil {
+		body["port"] = desktop.listener.Addr().(*net.TCPAddr).Port
+		body["challenge"] = desktop.challenge()
+	}
+	if s.unattended && desktop == nil {
+		return "", errTerminal
+	}
+	s.deadline = time.Now().Add(5 * time.Minute)
+	start, err := s.post(ctx, "start", body)
+	// Old servers reject unknown fields before creating a request. Never
+	// repeat a start after a timeout, redirect or ambiguous server failure.
+	legacy := s.monitorTarget == "" && desktop != nil && errors.Is(err, errBadRequest)
+	if legacy {
+		desktop.close()
+		if s.unattended {
+			return "", errTerminal
+		}
+		delete(body, "port")
+		delete(body, "challenge")
+		start, err = s.post(ctx, "start", body)
+	}
+	if err != nil {
+		return "", err
+	}
+	if start.MonitorTarget != s.monitorTarget {
+		return "", errors.New("the server did not confirm this monitoring plan. Nothing installed")
+	}
+	if !requestID.MatchString(start.ID) || !privateCode.MatchString(start.Code) || !verifierPattern.MatchString(start.Verifier) {
+		return "", errors.New("invalid browser request")
+	}
+	browserOrigin := approvalOrigin(s.origin)
+	link := browserOrigin + "/connect#request=" + start.ID
+	if legacy {
+		link = browserOrigin + "/app#developers?request=" + start.ID
+	}
+	if start.Desktop {
+		if desktop == nil || legacy {
+			return "", errors.New("unexpected desktop enrollment")
+		}
+		desktop.serve(browserOrigin, start.ID)
+	} else {
+		desktop.close()
+		if s.unattended {
+			return "", errTerminal
+		}
+	}
+	s.start = start
+	s.poll = map[string]any{"client": "machine", "id": start.ID, "verifier": start.Verifier}
+	return link, nil
+}
+
+func (s *enrollmentSession) wait(ctx context.Context, opened <-chan error, shortcut <-chan time.Time) error {
 	fmt.Fprintln(s.out, "Waiting for your browser approval…")
 	nextUpdate := time.Now().Add(30 * time.Second)
-	poll := map[string]any{"client": "machine", "id": start.ID, "verifier": start.Verifier}
 	failures := 0
-	installed := false
-	pollTimer := time.NewTimer(min(s.interval, time.Until(deadline)))
+	pollTimer := time.NewTimer(min(s.interval, time.Until(s.deadline)))
 	defer pollTimer.Stop()
-	for time.Now().Before(deadline) {
+	for time.Now().Before(s.deadline) {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
@@ -250,32 +272,32 @@ func (s setup) connect(ctx context.Context, name string) error {
 			continue
 		case <-shortcut:
 			if copyRequested() {
-				copyVerificationCode(s.out, start.Code, copyCode)
+				copyVerificationCode(s.out, s.start.Code, copyCode)
 			}
 			continue
 		case <-pollTimer.C:
 		}
-		if !time.Now().Before(deadline) {
+		if !time.Now().Before(s.deadline) {
 			break
 		}
 		if !time.Now().Before(nextUpdate) {
 			phase := "Waiting for browser approval"
-			if installed {
+			if s.installed {
 				phase = "Checking service and first report"
 			}
-			fmt.Fprintf(s.out, "%s (%s remaining)…\n", phase, time.Until(deadline).Round(time.Second))
+			fmt.Fprintf(s.out, "%s (%s remaining)…\n", phase, time.Until(s.deadline).Round(time.Second))
 			nextUpdate = time.Now().Add(30 * time.Second)
 		}
-		if installed && start.Desktop && s.running() {
-			poll["progress"] = "running"
+		if s.installed && s.start.Desktop && s.running() {
+			s.poll["progress"] = "running"
 		}
-		request, cancel := context.WithDeadline(ctx, deadline)
-		result, err := s.post(request, "poll", poll)
+		request, cancel := context.WithDeadline(ctx, s.deadline)
+		result, err := s.post(request, "poll", s.poll)
 		cancel()
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if !time.Now().Before(deadline) {
+		if !time.Now().Before(s.deadline) {
 			break
 		}
 		if err != nil {
@@ -285,7 +307,7 @@ func (s setup) connect(ctx context.Context, name string) error {
 			}
 			failures++
 			delay := max(unavailable.after, min(15*time.Second, s.interval<<min(failures, 4)))
-			if delay >= time.Until(deadline) {
+			if delay >= time.Until(s.deadline) {
 				return unavailable
 			}
 			fmt.Fprintf(s.out, "Polling interrupted. Retrying in %s without restarting setup.\n", delay)
@@ -293,64 +315,79 @@ func (s setup) connect(ctx context.Context, name string) error {
 			continue
 		}
 		failures = 0
-		pollTimer.Reset(min(s.interval, time.Until(deadline)))
-		if result.EnrollmentState == "expired" || result.State == "expired" {
-			return errors.New("request expired. Check Infrastructure before starting again")
+		pollTimer.Reset(min(s.interval, time.Until(s.deadline)))
+		done, err := s.advance(ctx, result)
+		if done || err != nil {
+			return err
 		}
-		if !installed && (result.State == "waiting" || result.State == "unclaimed") {
-			return errors.New("install reply missing. Check the machine and workspace in Infrastructure. Only recover a confirmed unclaimed server after expiry")
-		}
-		if installed {
-			if result.State == "failed" {
-				return errors.New("installation failed. Check Infrastructure and local service status")
-			}
-			if result.State == "reported" && s.running() {
-				fmt.Fprintf(s.out, "Connected. Agent running and first report confirmed.\n%s/app#infrastructure\n", s.origin)
-				if s.monitorTarget != "" {
-					fmt.Fprintln(s.out, "Check your browser for the linked monitor and first uptime result.")
-				}
-				return nil
-			}
-			if result.State == "waiting" || result.State == "reported" {
-				continue
-			}
-			return errors.New("unexpected status after installation. Check Infrastructure")
-		}
-		switch result.State {
-		case "pending":
-			continue
-		case "deny":
-			return errors.New("request denied. Nothing installed")
-		case "install":
-			desktop.close()
+		if s.installed {
 			shortcut = nil
-			if !ticketPattern.MatchString(result.Install) {
-				return errors.New("invalid enrollment ticket")
-			}
-			fmt.Fprintln(s.out, "Approved. Installing the host metrics agent.")
-			if err = s.install(s.origin, result.Install); err != nil {
-				if start.Desktop {
-					poll["progress"] = "failed"
-					notify, cancel := context.WithTimeout(ctx, 4*time.Second)
-					_, _ = s.post(notify, "poll", poll)
-					cancel()
-				}
-				if s.inspect != nil {
-					return installationFailure(s.inspect())
-				}
-				return installUnknown
-			}
-			installed = true
-			deadline = time.Now().Add(2 * time.Minute)
-			fmt.Fprintln(s.out, "Waiting for the first report…")
-		default:
-			return errors.New("unexpected approval state. Nothing installed")
 		}
 	}
-	if installed {
+	if s.installed {
 		return errors.New("installed, first report or service confirmation missing. Inspect the existing service in Infrastructure")
 	}
 	return errors.New("approval timed out. Nothing installed. Run enroll again for a new link and code")
+}
+
+// Once installed, no response can trigger a second installation.
+func (s *enrollmentSession) advance(ctx context.Context, result approval) (bool, error) {
+	if result.EnrollmentState == "expired" || result.State == "expired" {
+		return false, errors.New("request expired. Check Infrastructure before starting again")
+	}
+	if s.installed {
+		if result.State == "failed" {
+			return false, errors.New("installation failed. Check Infrastructure and local service status")
+		}
+		if result.State == "reported" && s.running() {
+			fmt.Fprintf(s.out, "Connected. Agent running and first report confirmed.\n%s/app#infrastructure\n", s.origin)
+			if s.monitorTarget != "" {
+				fmt.Fprintln(s.out, "Check your browser for the linked monitor and first uptime result.")
+			}
+			return true, nil
+		}
+		if result.State == "waiting" || result.State == "reported" {
+			return false, nil
+		}
+		return false, errors.New("unexpected status after installation. Check Infrastructure")
+	}
+
+	switch result.State {
+	case "pending":
+		return false, nil
+	case "deny":
+		return false, errors.New("request denied. Nothing installed")
+	case "waiting", "unclaimed":
+		return false, errors.New("install reply missing. Check the machine and workspace in Infrastructure. Only recover a confirmed unclaimed server after expiry")
+	case "install":
+		return false, s.installApproved(ctx, result.Install)
+	default:
+		return false, errors.New("unexpected approval state. Nothing installed")
+	}
+}
+
+func (s *enrollmentSession) installApproved(ctx context.Context, ticket string) error {
+	s.desktop.close()
+	if !ticketPattern.MatchString(ticket) {
+		return errors.New("invalid enrollment ticket")
+	}
+	fmt.Fprintln(s.out, "Approved. Installing the host metrics agent.")
+	if err := s.install(s.origin, ticket); err != nil {
+		if s.start.Desktop {
+			s.poll["progress"] = "failed"
+			notify, cancel := context.WithTimeout(ctx, 4*time.Second)
+			_, _ = s.post(notify, "poll", s.poll)
+			cancel()
+		}
+		if s.inspect != nil {
+			return installationFailure(s.inspect())
+		}
+		return installUnknown
+	}
+	s.installed = true
+	s.deadline = time.Now().Add(2 * time.Minute)
+	fmt.Fprintln(s.out, "Waiting for the first report…")
+	return nil
 }
 
 func enrollHost() (result error) {

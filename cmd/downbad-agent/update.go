@@ -1,24 +1,18 @@
 package main
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
-
-	"github.com/shady-labs/downbad-agent/internal/agentrelease"
 )
-
-func init() { lifecycleCommand = manageUpdates }
 
 // Keep all authority local. The workspace can choose policy, never a command,
 // executable, filesystem path, arbitrary download URL or signing key.
@@ -74,11 +68,17 @@ func replaceExecutable(from, to string) error {
 }
 
 func readExecutable(path string) ([]byte, error) {
+	data, _, err := readExecutableMode(path)
+	return data, err
+}
+
+func readExecutableMode(path string) ([]byte, os.FileMode, error) {
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > maxAgentBytes || (runtime.GOOS != "windows" && info.Mode()&0022 != 0) {
-		return nil, errors.New("expected a protected regular agent executable")
+		return nil, 0, errors.New("expected a protected regular agent executable")
 	}
-	return os.ReadFile(path)
+	data, err := os.ReadFile(path)
+	return data, info.Mode().Perm(), err
 }
 func (h updateHost) journal() (*updateJournal, error) {
 	path := filepath.Join(h.dir, "lifecycle.json")
@@ -109,23 +109,22 @@ func inMaintenanceWindow(window string, now time.Time) bool {
 	if window == "" {
 		return true
 	}
-	parts := strings.Split(window, "-")
-	if len(parts) != 2 {
+	if !validWindowUTC(window) {
 		return false
 	}
-	for _, p := range parts {
-		if _, err := time.Parse("15:04", p); err != nil || len(p) != 5 {
-			return false
-		}
-	}
+	start, end, _ := strings.Cut(window, "-")
 	t := now.UTC().Format("15:04")
-	if parts[0] > parts[1] {
-		return t >= parts[0] || t < parts[1]
+	if start > end {
+		return t >= start || t < end
 	}
-	return t >= parts[0] && t < parts[1]
+	return t >= start && t < end
 }
 
-func (s *updateJournal) nextState(p policy, now time.Time) string {
+func (s *updateJournal) nextState(command string, p policy, now time.Time) string {
+	// Manual migration and apply can retry a failed release after verification.
+	if (command == "apply" || command == "enable") && s.Latest != s.Current {
+		return "updating"
+	}
 	if s.Latest != "" && s.Latest == s.Failed {
 		return "rolled_back"
 	}
@@ -147,6 +146,9 @@ func (s *updateJournal) nextState(p policy, now time.Time) string {
 	if now.UnixMilli() < s.EligibleAt || !inMaintenanceWindow(p.WindowUTC, now) {
 		return "scheduled"
 	}
+	if command == "check" {
+		return "available"
+	}
 	return "updating"
 }
 
@@ -154,20 +156,16 @@ func (h *updateHost) configureNative() {
 	prev := h.binary + ".last-good"
 	next := h.binary + ".candidate"
 	h.prepare = func(data []byte) error {
-		original, err := readExecutable(h.binary)
+		original, mode, err := readExecutableMode(h.binary)
 		if err != nil {
 			return err
 		}
 		// Write both files before stopping the service. Keep the original executable
 		// permissions for custom systemd units with a non-root service account.
-		info, err := os.Stat(h.binary)
-		if err != nil {
+		if err = atomicUpdateFile(prev, original, mode); err != nil {
 			return err
 		}
-		if err = atomicUpdateFile(prev, original, info.Mode().Perm()); err != nil {
-			return err
-		}
-		return atomicUpdateFile(next, data, info.Mode().Perm())
+		return atomicUpdateFile(next, data, mode)
 	}
 	h.activate = func() error {
 		if err := h.stop(); err != nil {
@@ -179,18 +177,14 @@ func (h *updateHost) configureNative() {
 		return h.start()
 	}
 	h.restore = func() error {
-		before, err := readExecutable(prev)
-		if err != nil {
-			return err
-		}
-		info, err := os.Stat(prev)
+		before, mode, err := readExecutableMode(prev)
 		if err != nil {
 			return err
 		}
 		if err = h.stop(); err != nil {
 			return err
 		}
-		if err = atomicUpdateFile(h.binary, before, info.Mode().Perm()); err != nil {
+		if err = atomicUpdateFile(h.binary, before, mode); err != nil {
 			return err
 		}
 		return h.start()
@@ -271,235 +265,4 @@ func (h updateHost) register(tag string, data []byte) error {
 		}
 	}
 	return nil
-}
-
-func manageUpdates(args []string) error {
-	if len(args) < 1 || len(args) > 2 || (len(args) == 2 && (args[1] != "linux" || runtime.GOOS != "linux")) {
-		return errors.New("usage: updates setup|enable|check|run|apply|disable [linux]")
-	}
-	command := args[0]
-	if command == "setup" && len(args) == 2 {
-		return errors.New("use updates enable linux to verify an existing systemd installation")
-	}
-	switch command {
-	case "setup", "enable", "check", "run", "apply", "disable":
-	default:
-		return errors.New("unknown update action")
-	}
-	h, err := platformUpdateHost(len(args) == 2)
-	if err != nil {
-		return err
-	}
-	unlock, err := lockUpdates(filepath.Join(h.dir, "lock"))
-	if err != nil {
-		return errors.New("update already in progress or unavailable")
-	}
-	defer unlock()
-	s, err := h.journal()
-	if err != nil {
-		return err
-	}
-	interrupted := s.Pending != ""
-	if err = h.recover(s); err != nil {
-		return err
-	}
-	if command == "disable" {
-		// Desktop uninstall may follow an interrupted first registration,
-		// where the task already exists but the journal was never committed.
-		if !s.Managed && h.kind != "windows" && h.kind != "macos" {
-			return nil
-		}
-		if err = unscheduleUpdate(h); err != nil {
-			return err
-		}
-		s.Managed = false
-		if err = h.save(s); err != nil {
-			return err
-		}
-		fmt.Println(disableReceipt(h, lifecycleState))
-		return nil
-	}
-	if !s.Managed && command != "setup" && command != "enable" {
-		return errors.New("first run updates enable on the enrolled host")
-	}
-	if !h.running() {
-		return errors.New("start the existing reporting service before managing updates")
-	}
-	origin, token, err := h.connect()
-	if err != nil {
-		return errors.New("cannot read existing enrollment; check the installation")
-	}
-	send := func(state string) error {
-		return lifecycleState(origin, token, updateState{Kind: h.kind, State: state, Managed: s.Managed, Latest: s.Latest, CheckedAt: s.CheckedAt, UpdatedAt: s.UpdatedAt, CheckID: s.CheckID})
-	}
-	if interrupted {
-		_ = send("rolled_back")
-		if command == "run" {
-			return nil
-		}
-	}
-	if command == "setup" || command == "enable" {
-		if newerTag(s.Current, agentVersion) {
-			return errors.New("run the current verified agent release instead")
-		}
-		// setup follows successful installation. enable is the explicit migration
-		// path, and validates the package against the signed public manifest below.
-		if command == "setup" {
-			path, err := os.Executable()
-			if err != nil {
-				return err
-			}
-			data, err := readExecutable(path)
-			if err != nil {
-				return err
-			}
-			if h.binary != "" {
-				installed, err := readExecutable(h.binary)
-				if err != nil || sha256.Sum256(installed) != sha256.Sum256(data) {
-					return errors.New("use updates enable to migrate a different installed version")
-				}
-				data = installed
-			}
-			if err = h.register(agentVersion, data); err != nil {
-				return err
-			}
-			s.Current, s.Managed = agentVersion, true
-			if err = h.save(s); err != nil {
-				return err
-			}
-			_ = send("idle")
-			return nil
-		}
-	}
-	p, err := lifecyclePolicy(origin, token)
-	if err != nil {
-		return errors.New("update policy unavailable; existing reporter left intact")
-	}
-	if p.Version != s.Failed && (newerTag(p.Version, s.Current) || (s.Current == "" && validTag(p.Version))) {
-		s.Current = p.Version
-	}
-	if command == "enable" && newerTag(s.Current, agentVersion) {
-		return errors.New("installed agent is newer than this helper")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	now := time.Now()
-	if command == "run" && p.CheckID <= s.CheckID && p.Pin == s.Pin && now.UnixMilli()-s.CheckedAt < int64((6*time.Hour)/time.Millisecond) {
-		if s.Latest == "" || s.nextState(p, now) != "updating" {
-			return nil
-		}
-	}
-	tag := p.Pin
-	if command == "enable" {
-		if tag != "" && tag != agentVersion {
-			return errors.New("review the pinned version before enabling updates")
-		}
-		tag = agentVersion
-	}
-	if tag != "" && (!validTag(tag) || newerTag(s.Current, tag) || newerTag(agentVersion, tag)) {
-		_ = send("failed")
-		return errors.New("invalid or older agent release refused")
-	}
-	_ = send("checking")
-	release, err := checkRelease(ctx, tag)
-	if err != nil {
-		_ = send("failed")
-		return err
-	}
-	tag = release.tag
-	if newerTag(s.Current, tag) || newerTag(agentVersion, tag) {
-		_ = send("failed")
-		return errors.New("agent downgrade refused")
-	}
-	if tag != s.Latest {
-		s.EligibleAt = now.Add(time.Duration(s.Phase%1440) * time.Minute).UnixMilli()
-	}
-	s.Latest, s.CheckedAt, s.CheckID, s.Pin = tag, now.UnixMilli(), p.CheckID, p.Pin
-	var data []byte
-	if command == "enable" {
-		exe, e := os.Executable()
-		if e != nil {
-			return e
-		}
-		data, err = readExecutable(exe)
-		if err != nil || release.sums.Check(agentrelease.Binary(runtime.GOOS, runtime.GOARCH), data) != nil {
-			return errors.New("use an unmodified signed enrollment binary")
-		}
-		if err = h.register(tag, data); err != nil {
-			return err
-		}
-		s.Managed = true
-	}
-	if err = h.save(s); err != nil {
-		return err
-	}
-	state := s.nextState(p, now)
-	if (command == "enable" || command == "apply") && tag != s.Current {
-		state = "updating"
-	}
-	if command == "check" && state == "updating" {
-		state = "available"
-	}
-	if state != "updating" {
-		fmt.Println("Agent updates:", state, tag)
-		return send(state)
-	}
-	if data == nil {
-		data, err = release.download(ctx)
-		if err != nil {
-			_ = send("failed")
-			return err
-		}
-	}
-	// Downloads and Docker staging can span a policy or maintenance-window change.
-	var fresh policy
-	deferred := errors.New("policy unavailable or changed; update deferred")
-	h.beforeActivate = func() error {
-		var err error
-		fresh, err = lifecyclePolicy(origin, token)
-		if err != nil || fresh.Pin != p.Pin || newerTag(fresh.Version, tag) || (command == "run" && (!fresh.Automatic || !inMaintenanceWindow(fresh.WindowUTC, time.Now()))) {
-			return deferred
-		}
-		if !h.running() {
-			return errors.New("existing service stopped before installation")
-		}
-		if err = send("updating"); err != nil {
-			return err
-		}
-		if command == "run" && !inMaintenanceWindow(fresh.WindowUTC, time.Now()) {
-			return deferred
-		}
-		return nil
-	}
-	err = h.swap(s, tag, data, func() bool {
-		deadline := time.Now().Add(90 * time.Second)
-		for time.Now().Before(deadline) {
-			if h.running() {
-				last, e := lifecyclePolicy(origin, token)
-				if e == nil && last.Version == tag && last.ReportedAt > fresh.ReportedAt {
-					return true
-				}
-			}
-			time.Sleep(4 * time.Second)
-		}
-		return false
-	})
-	if err != nil {
-		if errors.Is(err, deferred) {
-			_ = send("scheduled")
-		} else if s.Failed == tag {
-			_ = send("rolled_back")
-		} else {
-			_ = send("failed")
-		}
-		return err
-	}
-	if command != "enable" {
-		if err = h.register(tag, data); err != nil {
-			_ = send("failed")
-			return err
-		}
-	}
-	fmt.Println("Updated agent and verified the first report:", tag)
-	return send("current")
 }

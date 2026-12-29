@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Separate browser approval from installation and update commands from rollback. Reuse origin, token and maintenance window checks. Cover automatic update deferral during staging and manual retries after rollback.
+
 - Split target validation and hosted installation tests from ordinary enrollment. Document fast and focused checks, require named passes for hosted rehearsals and include Go module changes in Windows probe CI.
 
 - Use the Windows Services display name in install recovery. PowerShell and upgrades continue to use `DownBadAgent`.

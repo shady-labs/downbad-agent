@@ -38,7 +38,7 @@ func agentEnvironment(entries []string) (origin, token string, err error) {
 			token = value
 		}
 	}
-	if origin == "" || !regexpToken(token) {
+	if origin == "" || !reportToken.MatchString(token) {
 		return "", "", errors.New("invalid existing agent configuration")
 	}
 	return origin, token, nil

@@ -284,6 +284,10 @@ scripts/                 Read-only target checks and desktop release builds
 HISTORY.md               Original and filtered Git commit IDs
 ```
 
+Within `cmd/downbad-agent`, start with [enroll.go](cmd/downbad-agent/enroll.go) for the browser request, polling and one-time install. Enrollment finishes only after the service runs and the API confirms its first report.
+
+For managed updates, [update_command.go](cmd/downbad-agent/update_command.go) holds the host lock and dispatches commands. [lifecycle.go](cmd/downbad-agent/lifecycle.go) reads policy and reports progress. [update.go](cmd/downbad-agent/update.go) owns the journal, file swap and rollback. Run `go test -v -count=1 -run 'Test(Update|DeviceEnrollment|CombinedEnrollment|DesktopSession|TransientPollAndLostTicket)' ./cmd/downbad-agent` to check these paths with local fixtures.
+
 The root and embedded Dockerfiles must use the same official Go image digest for both Linux architectures. Match the full patch version in go.mod. The root Go package exports `installer.Linux()`. The [API](https://github.com/shady-labs/downbad-infra) embeds the verified signed release script and serves it at `/install.sh`. The template needs build inputs and cannot run on its own. A client PR does not update a running agent or deploy the API. To promote a Linux change, verify the published signature and compare the signed installer with a build from the tagged module. Update the installer and verification fixtures in a separate API PR. Never fetch mutable source during enrollment.
 
 The API owns `/v1/agent/claim`, `/v1/agent/report` and stored history. Keep the existing service identifiers, configuration paths and `OVERLINE_*` settings across updates. A repository move requires no new code or token on an enrolled host.
