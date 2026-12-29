@@ -17,8 +17,8 @@ import (
 	"github.com/shady-labs/downbad-agent/internal/agentrelease"
 )
 
-const migrationTarget = "v1.5.2"
-const migrationPrevious = "v1.5.1"
+const migrationTarget = "v1.6.0"
+const migrationPrevious = "v1.5.2"
 
 // Mirror the API. Reading the policy or posting a helper status must never
 // advance the last report or certify a version that has not reported.
@@ -106,8 +106,8 @@ func (s *hostedReceiver) verifyPublishedMigration(t *testing.T, fixture, origin,
 	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
 	defer cancel()
 	old := publishedFixture(t, ctx, "v1.3.2", "1cc30aa9916125e3a0e5e4ff86b6c7daca6c000b6d0bf0899f52593c15551dc0")
-	previous := publishedFixture(t, ctx, migrationPrevious, "a5f2271d9a3befb2bc9fbafea965e414888a542ef1ce1098c02e0d2a982a0bfd")
-	target := publishedFixture(t, ctx, migrationTarget, "c0a0f3452796d727cbe572bb3da74faf8c789c398a043cdffa8835883b65c0fc")
+	previous := publishedFixture(t, ctx, migrationPrevious, "c0a0f3452796d727cbe572bb3da74faf8c789c398a043cdffa8835883b65c0fc")
+	target := publishedFixture(t, ctx, migrationTarget, "564f6f9318a82ee3c8e7de904fe695eaa51489961e16efd9617522b2594164c2")
 	helper := filepath.Join(t.TempDir(), agentrelease.Binary(runtime.GOOS, runtime.GOARCH))
 	if err := os.WriteFile(helper, previous, 0700); err != nil {
 		t.Fatal(err)

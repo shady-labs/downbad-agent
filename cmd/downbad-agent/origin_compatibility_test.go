@@ -42,7 +42,7 @@ func TestInstalledOriginContinuity(t *testing.T) {
 					case "GET /v1/agent/updates":
 						if status == 204 {
 							code = 200
-							body = `{"automatic":false,"pin":"v1.5.2","windowUTC":"","checkId":1,"reportedAt":1,"version":"v1.5.2"}`
+							body = `{"automatic":false,"pin":"` + migrationTarget + `","windowUTC":"","checkId":1,"reportedAt":1,"version":"` + migrationTarget + `"}`
 						}
 					default:
 						t.Fatal("unexpected path or method")

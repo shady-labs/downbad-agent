@@ -1,5 +1,9 @@
 # pninefive agent handoff
 
+## Signed upgrade verification · 29 Dec 2026 UTC
+
+[Agent v1.6.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.0) is published. Verified the six binaries, Linux installer, signature and manifest against the release commit. The first local continuity run caught a stale v1.5.2 mock. The test now serves the signed migration target for all three supported origins. This test-only follow-up promotes the fixture without changing VERSION. Release owner checks each native PublishedMigration log before merging, then confirms both installer pins. Actual Windows sign-out and reboot remain open under [#16](https://github.com/shady-labs/downbad-agent/issues/16).
+
 ## Monitoring polish · 29 Dec 2026
 
 [Agent #15](https://github.com/shady-labs/downbad-agent/issues/15) and [#16](https://github.com/shady-labs/downbad-agent/issues/16) · v1.6.0 candidate. [Setup and diagnostics](README.md#interface-traffic--v160). Keep the five-file Linux bundle and existing aggregate bytes/s. A successful report advertising `Pninefive-Interfaces: 1` enables the next sample’s optional numbered slots in bits/s. An old API gets the baseline payload. A mid-session schema rejection falls back on the next scheduled sample. File removal disables selected reporting. Credentials, names of adapters and private targets stay local.
@@ -55,6 +59,8 @@ Go vet, race tests, release rehearsal checks, installer syntax, six cross-builds
 [API #148](https://github.com/shady-labs/downbad-infra/pull/148), [web #117](https://github.com/shady-labs/downbad-interface/pull/117) and [web #118](https://github.com/shady-labs/downbad-interface/pull/118) are live. All six installer pins match the published v1.5.1 checksums. The original and new sign-in pages both serve the existing passkey identity. See the epic for the remaining native release checks. Preserve previous hosts, published downloads, updater paths, migration guards and the single scheduler. Revert the affected PR or restore the last working deployment if needed.
 
 ## Current priorities and pending decisions
+
+**29 Dec 2026** · [Signed upgrade evidence](#signed-upgrade-verification--29-dec-2026-utc) supersedes the older release candidates. Keep #16 open for real Windows sign-out and reboot.
 
 **27 Dec 2026 · v1.5.1 candidate** — Audit E5 and E6. After a failed install, inspect local state and give a fixed, redacted next step. A failed status notification after disabling updates no longer looks like a confirmed dashboard sync. No new installer authority, remote action or protocol. Local vet, race, six builds, release plan, Windows test compilation and dry run passed. Master-only signing and lakgarg review confirmed. Windows CI classified a file used as a parent directory as missing. The unknown-state test now uses a path invalid on every supported OS. Recheck all native jobs. Release owner must check current native CI, master signing, published manifest and all assets before the API and web pins move. See the [shared UX plan](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md). Keep v1.5.0 pins on failure. Publish a signed corrective patch for already-upgraded machines.
 

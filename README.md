@@ -6,7 +6,7 @@
 
 **[Delhi volunteer probe](docs/probe.md)** · The [quick test](https://pninefive.xyz/delhi) is optional. Invited Windows x64 volunteers accept a private link in their default browser, verify the separate signed program, then double-click it. Match eight characters on that PC and choose **Confirm this PC**. Wait for a fresh accepted reading. Keep the trial window open. Only ongoing installation and service controls need Windows administrator approval. No device ID exchange, monitoring agent or MCP required. Existing agents never volunteer automatically. The disposable Windows check uses the real Service Control Manager.
 
-[Agent v1.5.2](https://github.com/shady-labs/downbad-agent/releases/tag/v1.5.2) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.1 to v1.5.2 using the previous helper.
+[Agent v1.6.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.0) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.2 to v1.6.0 using the previous helper.
 
 Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
 
@@ -182,9 +182,9 @@ Choose **Infrastructure → Add server** on the dashboard. Select the operating 
 
 ### Verify the published migration
 
-Open a PR from a branch starting with `test/published-migration` to include the signed v1.3.2 → v1.5.1 → v1.5.2 migration in the disposable Windows, macOS and Linux jobs. A hosted job can also opt in with `DOWNBAD_VERIFY_PUBLISHED_MIGRATION=1` on the existing clean-host test step. Normal PRs skip these release downloads.
+Open a PR from a branch starting with `test/published-migration` to include the signed v1.3.2 → v1.5.2 → v1.6.0 migration in the disposable Windows, macOS and Linux jobs. A hosted job can also opt in with `DOWNBAD_VERIFY_PUBLISHED_MIGRATION=1` on the existing clean-host test step. Normal PRs skip these release downloads.
 
-Look for `TestHostedMachine/PublishedMigration` in each native log. The check authenticates all three signed manifests and native binaries, disables the fixture schedule, restores the previous reporter in the existing service or Docker container layout and removes the fixture journal. It waits for a headerless sample, uses v1.5.1 to enable signed updates and apply v1.5.2, and requires each step to produce a fresh sample, matching executable, registered schedule and unchanged enrollment. The receiver runs on loopback. It never uses a customer account. This checks migration of an installed reporter and does not repeat the old installer or browser consent flow.
+Look for `TestHostedMachine/PublishedMigration` in each native log. The check authenticates all three signed manifests and native binaries, disables the fixture schedule, restores the previous reporter in the existing service or Docker container layout and removes the fixture journal. It waits for a headerless sample, uses v1.5.2 to enable signed updates and apply v1.6.0, and requires each step to produce a fresh sample, matching executable, registered schedule and unchanged enrollment. The receiver runs on loopback. It never uses a customer account. This checks migration of an installed reporter and does not repeat the old installer or browser consent flow.
 
 ## Rotate a reporting credential or recover enrollment
 
