@@ -31,7 +31,7 @@ func TestServiceStopsDuringReport(t *testing.T) {
 			exit := make(chan uint32, 1)
 			go func() {
 				_, code := serve(requests, statuses, func(ctx context.Context) {
-					_ = report(ctx, receiver.Client(), receiver.URL, "test", sample{})
+					_ = new(sender).send(ctx, receiver.Client(), receiver.URL, "test", sample{})
 				})
 				exit <- code
 			}()

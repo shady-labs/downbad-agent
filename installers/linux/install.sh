@@ -59,6 +59,10 @@ install_overline() {
   config="$HOME/.overline/services"
   mkdir -p "$config"
   chmod 755 "$config"
+  if [ -e "$config/interfaces" ] || [ -L "$config/interfaces" ]; then
+    echo 'Review and move ~/.overline/services/interfaces before installing. Restore it only for the intended workspace.' >&2
+    exit 1
+  fi
   if [ -z "${OVERLINE_CHECKS:-}" ] && [ -s "$config/checks" ]; then
     echo 'Existing private checks found. Review and move ~/.overline/services/checks before installing.' >&2
     exit 1

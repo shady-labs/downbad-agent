@@ -18,6 +18,7 @@ import (
 )
 
 type counters struct {
+	network             networkSnapshot
 	total, idle, rx, tx uint64
 	at                  time.Time
 }
@@ -28,7 +29,7 @@ func read(path string) (string, error) {
 }
 
 func snapshot() (counters, error) {
-	c := counters{at: time.Now()}
+	c := counters{at: time.Now(), network: readInterfaces("/overline")}
 	stat, err := read("stat")
 	if err != nil {
 		return c, err
@@ -69,6 +70,7 @@ func snapshot() (counters, error) {
 		if err != nil {
 			return c, err
 		}
+		c.network.add(strings.TrimSpace(name), rx, tx)
 		c.rx += rx
 		c.tx += tx
 	}
@@ -82,6 +84,7 @@ func collect(prev, now counters, diskPath string) (sample, error) {
 	}
 	s.CPU = int(100*(1-float64(now.idle-prev.idle)/float64(now.total-prev.total)) + .5)
 	elapsed := now.at.Sub(prev.at).Seconds()
+	s.Interfaces = now.network.delta(prev.network, prev.at, now.at)
 	s.RX = rate(prev.rx, now.rx, elapsed)
 	s.TX = rate(prev.tx, now.tx, elapsed)
 	mem, err := read("meminfo")
@@ -162,17 +165,17 @@ func main() {
 	client := reportingClient(10 * time.Second)
 	previous, err := snapshot()
 	if err != nil {
-		log.Fatal(err)
+		log.Fatal("Host counters unavailable. Check permissions.")
 	}
 	time.Sleep(time.Second)
 	ticker := time.NewTicker(reportPeriod)
 	defer ticker.Stop()
 	var reporter sender
-	connected := false
+	var diag diagnostics
 	for {
+		var metrics sample
 		current, err := snapshot()
 		if err == nil {
-			var metrics sample
 			metrics, err = collect(previous, current, disk)
 			previous = current
 			if err == nil {
@@ -180,12 +183,7 @@ func main() {
 				err = reporter.send(context.Background(), client, origin.JoinPath("v1/agent/report").String(), token, metrics)
 			}
 		}
-		if err != nil {
-			log.Print(err)
-		} else if !connected {
-			log.Print("Reporting to pninefive")
-		}
-		connected = err == nil
+		diag.observe(time.Now(), metrics, current.network.invalid, err, func(_ bool, line string) { log.Print(line) })
 		<-ticker.C
 	}
 }

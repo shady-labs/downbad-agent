@@ -49,7 +49,7 @@ func TestReportLifecycle(t *testing.T) {
 	send := func(token string, ok bool) {
 		t.Helper()
 		before := calls.Load()
-		err := report(context.Background(), c, srv.URL+"/v1/agent/report", token, sample{CPU: 33})
+		err := new(sender).send(context.Background(), c, srv.URL+"/v1/agent/report", token, sample{CPU: 33})
 		if (err == nil) != ok || (!ok && err.Error() != "report rejected: HTTP 401") || calls.Load() != before+1 {
 			t.Fatal("unexpected report result or immediate retry")
 		}
@@ -93,7 +93,7 @@ func TestReportFailureBounds(t *testing.T) {
 				http.Error(w, token, status)
 			}))
 			defer srv.Close()
-			err := report(context.Background(), c, srv.URL, token, sample{})
+			err := new(sender).send(context.Background(), c, srv.URL, token, sample{})
 			if err == nil || strings.Contains(err.Error(), token) || calls.Load() != 1 {
 				t.Fatal("report leaked a credential, retried or followed a redirect")
 			}

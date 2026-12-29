@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Prepare v1.6.0 with optional numbered interface rates and known capacities. Preserve aggregate traffic and compatibility with older receivers. Add redacted reporting diagnostics and disposable reconnect checks, including Windows service stop and restart.
+
 - Offer Windows volunteers a background probe after explicit ongoing consent. Verify signed worker updates separately from monitoring releases. Move the Windows service rehearsal after Go initialization.
 
 - Document installed origins and recovery. Exercise unavailable origins, redirects and a Docker restart with both mounts retained during the signed upgrade rehearsal.

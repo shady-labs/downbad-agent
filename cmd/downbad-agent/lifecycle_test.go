@@ -51,7 +51,7 @@ func TestUpdateControlContract(t *testing.T) {
 	if e := lifecycleState(srv.URL, token, state); e != nil {
 		t.Fatal(e)
 	}
-	if e := report(t.Context(), reportingClient(2*time.Second), srv.URL+"/v1/agent/report", token, sample{CPU: 45}); e != nil {
+	if e := new(sender).send(t.Context(), reportingClient(2*time.Second), srv.URL+"/v1/agent/report", token, sample{CPU: 45}); e != nil {
 		t.Fatal(e)
 	}
 }

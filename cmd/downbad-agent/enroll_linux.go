@@ -29,7 +29,7 @@ func preflightHost() error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{"checks", "docker"} {
+	for _, name := range []string{"checks", "docker", "interfaces"} {
 		if _, e := os.Lstat(filepath.Join(home, ".overline", "services", name)); !os.IsNotExist(e) {
 			return errors.New("existing agent configuration. Review before installation")
 		}
@@ -70,5 +70,6 @@ func installedRemnants() installResidue {
 	if err != nil {
 		return unknownInstall
 	}
-	return remainingFiles(filepath.Join(home, ".overline", "services", "checks"), filepath.Join(home, ".overline", "services", "docker"))
+	dir := filepath.Join(home, ".overline", "services")
+	return remainingFiles(filepath.Join(dir, "checks"), filepath.Join(dir, "docker"), filepath.Join(dir, "interfaces"))
 }
