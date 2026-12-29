@@ -14,3 +14,14 @@ func TestRedactedSummary(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowsRecoveryUsesDisplayName(t *testing.T) {
+	for _, hint := range []string{installUnknown.Error(), installPartial.Error(), failureSummary(errors.New("service installation"))} {
+		if !strings.Contains(hint, serviceDisplayName+" in Windows Services") {
+			t.Fatalf("missing display name in %q", hint)
+		}
+	}
+	if serviceName != "DownBadAgent" {
+		t.Fatal("service identifier changed")
+	}
+}
