@@ -5,7 +5,8 @@ dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 cd "$dir"
 git init -q
-git -c user.name=CI -c user.email=ci@example.invalid commit --allow-empty -qm initial
+# Only these throwaway commits should ignore a contributor’s signing defaults.
+git -c user.name=CI -c user.email=ci@example.invalid commit --no-gpg-sign --allow-empty -qm initial
 export BEFORE=HEAD
 check() {
   local result
@@ -15,7 +16,7 @@ check() {
 echo v1.1.9 > VERSION
 check push false false
 git add VERSION
-git -c user.name=CI -c user.email=ci@example.invalid commit -qm baseline
+git -c user.name=CI -c user.email=ci@example.invalid commit --no-gpg-sign -qm baseline
 check push false false
 echo v1.1.10 > VERSION
 check pull_request false false

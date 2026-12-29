@@ -38,6 +38,8 @@ jobs:
           DOWNBAD_CLEAN_HOST: ${{ runner.environment }}
         shell: bash
         run: |
+          set -eo pipefail
+          host=()
           if [[ "$RUNNER_OS" == Linux ]]; then
             # The updater requires an owner-controlled home and an active scheduler.
             chmod go-w "$HOME"
@@ -74,9 +76,19 @@ jobs:
             xdg-mime default fixture.desktop x-scheme-handler/http
             xdg-mime query default x-scheme-handler/http
             trap 'if test -f "$RUNNER_TEMP/browser-launch"; then echo "Browser invoked"; fi; if test -f "$RUNNER_TEMP/browser.log"; then grep -oE "No usable sandbox|Missing X server|Failed to launch|FATAL|Permission denied" "$RUNNER_TEMP/browser.log" | head || true; fi' EXIT
-            xvfb-run -a go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
-          else
-            go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent
+            host=(xvfb-run -a)
+          fi
+          # Go exits successfully for a missing or skipped test.
+          require_pass() {
+            if ! grep -Eq "^[[:space:]]*--- PASS: $1 " "$RUNNER_TEMP/hosted.log"; then
+              echo "::error::$1 did not run to completion"
+              exit 1
+            fi
+          }
+          "${host[@]}" go test -v -count=1 -timeout 12m -run '^TestHostedMachine$' ./cmd/downbad-agent | tee "$RUNNER_TEMP/hosted.log"
+          require_pass TestHostedMachine
+          if [[ "${GITHUB_HEAD_REF:-}" == test/published-migration* || "${DOWNBAD_VERIFY_PUBLISHED_MIGRATION:-}" == 1 ]]; then
+            require_pass TestHostedMachine/PublishedMigration
           fi
 
   package:

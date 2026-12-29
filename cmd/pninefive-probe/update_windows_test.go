@@ -12,6 +12,9 @@ import (
 // Exercise real process startup, replacement, stdin shutdown, failed candidate
 // recovery and restart from the pinned cache on a disposable Windows machine.
 func TestWindowsUpdateSwap(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds and launches a replacement Windows process")
+	}
 	dir := t.TempDir()
 	build := func(label string) string {
 		src := filepath.Join(dir, label+".go")

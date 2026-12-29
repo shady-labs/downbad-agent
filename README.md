@@ -1,26 +1,16 @@
 # pninefive agent
 
-**[Ongoing Delhi hosting](docs/probe.md)** · A 24-hour trial runs with its window open. A trusted invitation can skip the trial, or the coordinator can offer ongoing hosting later. Only the volunteer can accept and approve a Windows service. It starts at boot, checks for signed worker updates and supports local pause and removal.
+Monitor Linux, macOS and Windows machines with `downbad-agent`. [Start setup](https://pninefive.xyz/get-started.md) or choose **Infrastructure → Add server** in the dashboard. Pick the OS of the machine you want to monitor. Keep the one-use installer code private. It expires after 15 minutes.
 
-[Existing installations and recovery](docs/compatibility.md) · Keep the saved origin and service when upgrading.
+- **Browser approval** · v1.5.2 and later open [pninefive.xyz/connect](https://pninefive.xyz/connect). The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) use the original site. Stay on the exact origin the installer opens. Never transfer codes between hosts.
+- **[Upgrades and recovery](docs/compatibility.md)** · Keep your enrollment, saved origin, service, paths and update keys. Earlier versions can display the [old name](https://github.com/shady-labs/downbad-interface/issues/116). [Legacy desktop downloads](https://github.com/shady-labs/downbad-infra/releases) remain available.
+- **[Contributing](#testing)** · Run a focused check or rehearse a release. See the [history map](HISTORY.md) for the standalone import.
 
-**[Delhi volunteer probe](docs/probe.md)** · The [quick test](https://pninefive.xyz/delhi) is optional. Invited Windows x64 volunteers accept a private link in their default browser, verify the separate signed program, then double-click it. Match eight characters on that PC and choose **Confirm this PC**. Wait for a fresh accepted reading. Keep the trial window open. Only ongoing installation and service controls need Windows administrator approval. No device ID exchange, monitoring agent or MCP required. Existing agents never volunteer automatically. The disposable Windows check uses the real Service Control Manager.
+## [Delhi volunteer probe](docs/probe.md)
 
-[Agent v1.6.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.0) is signed and published. The upgrade check takes one disposable enrollment from v1.3.2 through v1.5.2 to v1.6.0 using the previous helper.
+This separate Windows x64 program is invite-only. The [quick test](https://pninefive.xyz/delhi) is optional. Monitoring agents never volunteer automatically. Open the private link in your default browser, verify and launch the signed program, match eight characters and select **Confirm this PC**. Wait for a fresh accepted result. No manual device ID exchange or MCP setup is needed.
 
-Agent v1.5.2 opens [pninefive enrollment](https://pninefive.xyz/connect) and keeps the existing service, enrollment and update keys. An existing host can update in place. No second enrollment is needed.
-
-The executable remains `downbad-agent`. Existing service identifiers, installation paths and updates stay compatible. Earlier releases can still display the original product name. See [Epic #116](https://github.com/shady-labs/downbad-interface/issues/116) for rollout details.
-
-New builds open [pninefive.xyz/connect](https://pninefive.xyz/connect) and bind the local approval exchange to that exact origin. The [signed v1.5.1 downloads](https://pninefive.xyz/source/agent/releases/tag/v1.5.1) still open the original approval host. Keep the original browser tab for that installation. Changing hosts mid-approval breaks the local confirmation.
-
-[Current priorities and pending decisions](HANDOFF.md#current-priorities-and-pending-decisions) · [Live delivery board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md)
-
-For work still on a branch, check the [open PRs](https://github.com/shady-labs/downbad-agent/pulls) and their [parallel work notes](AGENTS.md#keep-parallel-work-visible).
-
-On PRs to master, **Check handoff and docs (advisory)** warns in the Checks tab if HANDOFF.md, README.md or CHANGELOG.md lacks added lines. Opening, reopening or pushing to the PR runs it. Description edits alone do not. The check reviews the cumulative diff and leaves merging available.
-
-Start setup at [pninefive.xyz](https://pninefive.xyz/get-started.md). The agent source opens the new site. Previously signed releases, including v1.5.1, open the original passkey site. Use the exact browser link opened by the verified installer. Do not move a code to another host.
+Keep the window open during the 24-hour trial. A trusted invitation may skip the trial. Ongoing hosting needs your explicit approval and local Windows administrator permission for service installation and controls. The service starts at boot, checks for signed worker updates and supports local pause and removal.
 
 ## Interface traffic · v1.6.0
 
@@ -172,13 +162,52 @@ Ask your agent for the sprint goal and epic summaries. Ask for a breakdown of an
 
 Choose an epic for a coordinated release or pick an unblocked child issue to contribute independently. Follow the [sprint delivery procedure](AGENTS.md#sprint-delivery) and link your PR to the relevant issues across repositories.
 
+[Current priorities and pending decisions](HANDOFF.md#current-priorities-and-pending-decisions) · [Live delivery board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Roadmap](https://github.com/shady-labs/downbad-interface/blob/master/ai/roadmap.md)
+
+For work still on a branch, check the [open PRs](https://github.com/shady-labs/downbad-agent/pulls) and their [parallel work notes](AGENTS.md#keep-parallel-work-visible).
+
+On PRs to master, **Check handoff and docs (advisory)** warns in the Checks tab if HANDOFF.md, README.md or CHANGELOG.md lacks added lines. Opening, reopening or pushing to the PR runs it. Description edits alone do not. The check reviews the cumulative diff and leaves merging available.
+
+## Testing
+
+Use Go 1.27.5 from `go.mod`, Git and Bash at the repo root. Allow loopback listeners for synthetic tests. The race detector needs a supported native C toolchain. Keep real credentials and release settings out of tests.
+
+### Fast checks
+
+`go test -short -count=1 ./...` skips live desktop counter sampling and the Windows process swap. Use `-v` to inspect skips. No database or installed service is needed.
+
+### Focused checks
+
+Run this Bash example for the report contract. Change the name and package together for another test, such as `TestEnrollmentTarget` in `./internal/monitortarget`.
+
+```bash
+(
+  set -eo pipefail
+  name=TestReportFixtureRoundTrip
+  log=$(mktemp)
+  trap 'rm -f "$log"' EXIT
+  go test -v -count=1 -run "^$name$" ./cmd/downbad-agent | tee "$log"
+  grep -q "^--- PASS: $name " "$log" || { echo "$name skipped or missing" >&2; exit 1; }
+)
+```
+
+### Full checks
+
+```bash
+go test -count=1 ./...
+bash scripts/test-release-plan.sh
+go run ./cmd/release-notes -dry-run "$(cat VERSION)"
+```
+
+The dry run verifies modules, runs vet and race tests, builds six targets, checks installer syntax and rehearses signing with a temporary key. It publishes nothing. The release plan uses a disposable Git repository. For probe changes also run `bash scripts/build-probe.sh "$(mktemp -d)/probe"`. [Probe integration](docs/probe.md) skips `TestFixtureAPI` unless `P95_FIXTURE_API` points to an isolated loopback fixture.
+
+### CI-only checks
+
+Only disposable GitHub hosts run `TestHostedMachine` and, on relevant [Windows probe PRs](.github/workflows/probe.yml), `TestHostedWindowsService`. Each job requires its named pass. Module changes also trigger the probe job. Never set the host flags on a personal machine. The signed [migration rehearsal](#verify-the-published-migration) requires a separate named pass when requested.
+
 ## Continuous integration
 
 [GitHub Actions](.github/workflows/ci.yml) runs on pull requests to master, pushes to master and manual runs. Native tests run on Linux, Windows and [standard Intel macOS](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) (`macos-26-intel`) to avoid the hosted Apple silicon queue. Linux also rehearses the six builds, including Darwin arm64, and release notes. A cross-build does not exercise a native Apple silicon runtime. Bump `VERSION` to a new stable `vX.Y.Z` in a PR to publish automatically after the master checks. The first baseline addition does not publish. For a manual run choose **Actions → CI and release → Run workflow** on master. Leave dry run enabled to rehearse. Disable it to publish the version in `VERSION`. The publisher verifies the current master SHA, verifies uploaded checksums and publishes formatted notes. Ordinary merges and PRs never publish. Managed hosts check for signed stable releases. Earlier installations need a local opt-in. The API and dashboard distribute separately pinned downloads.
-
-Native monitoring client for Linux, macOS and Windows. See the [history map](HISTORY.md) for the standalone import. Existing installs keep reporting with their original credentials. The [legacy desktop releases](https://github.com/shady-labs/downbad-infra/releases) stay available.
-
-Choose **Infrastructure → Add server** on the dashboard. Select the operating system of the machine being monitored, even if you use a different machine to open the dashboard. The command includes a private, one-use code valid for 15 minutes. Never share it or post it in a ticket.
 
 ### Verify the published migration
 
@@ -242,6 +271,8 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 
 ```text
 cmd/agentctl/            Offline host plans, signed updates and rollback
+internal/monitortarget/  One-use enrollment target and validation tests
+cmd/pninefive-probe/     Standalone community probe and Windows service
 internal/agentrelease/   Version-bound release manifest verification
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
 cmd/release-notes/       Build, verify and publish agent releases
@@ -251,16 +282,6 @@ installers/linux/        Shell template and Dockerfile for the one-line install
 Dockerfile               Build the Linux image directly from this checkout
 scripts/                 Read-only target checks and desktop release builds
 HISTORY.md               Original and filtered Git commit IDs
-```
-
-Start with Go 1.27.5 or newer. Run these commands from the repository root.
-
-```sh
-go vet ./...
-go test -race -count=1 ./...
-go build -o downbad-agent ./cmd/downbad-agent
-go run ./cmd/installer > /tmp/downbad-install.sh
-sh -n /tmp/downbad-install.sh
 ```
 
 The root and embedded Dockerfiles must use the same official Go image digest for both Linux architectures. Match the full patch version in go.mod. The root Go package exports `installer.Linux()`. The [API](https://github.com/shady-labs/downbad-infra) embeds the verified signed release script and serves it at `/install.sh`. The template needs build inputs and cannot run on its own. A client PR does not update a running agent or deploy the API. To promote a Linux change, verify the published signature and compare the signed installer with a build from the tagged module. Update the installer and verification fixtures in a separate API PR. Never fetch mutable source during enrollment.

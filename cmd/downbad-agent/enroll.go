@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/shady-labs/downbad-agent/internal/monitortarget"
 )
 
 // The hosted binary has no runtime origin override. CI links a loopback receiver.
@@ -375,7 +377,7 @@ func enrollHost() (result error) {
 			}
 		}()
 	}
-	target, err := takeMonitorTarget()
+	target, err := monitortarget.Take()
 	if err != nil {
 		return err
 	}
