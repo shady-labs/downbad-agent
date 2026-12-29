@@ -27,7 +27,7 @@ func remainingFiles(paths ...string) installResidue {
 	return state
 }
 
-var checkService = map[string]string{"windows": "DownBadAgent in Windows Services", "darwin": "the pninefive login agent in macOS", "linux": "the overline-agent container in Docker"}[runtime.GOOS]
+var checkService = map[string]string{"windows": "pninefive Agent in Windows Services", "darwin": "the pninefive login agent in macOS", "linux": "the overline-agent container in Docker"}[runtime.GOOS]
 var installClean = errors.New("Approved, but installation failed. No local installation found. Check Infrastructure for an unfinished registration before enrolling again.")
 var installPartial = errors.New("Approved, but installation failed. A local service or its files remain. Inspect " + checkService + " before retrying.")
 var installUnknown = errors.New("Approved, but installation failed. Local cleanup could not be verified. Check " + checkService + " before retrying.")

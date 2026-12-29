@@ -1,5 +1,9 @@
 # pninefive agent handoff
 
+## Setup clarity · 29 Dec 2026 UTC
+
+[Interface #150](https://github.com/shady-labs/downbad-interface/issues/150) · v1.6.1 candidate changes Windows recovery text only. Keep service identity and enrollment unchanged. Local vet, race tests, release planning and a six-target dry run passed. Release owner checks all three native jobs before merge and protected signing. Verify the published files before API and web pin updates. Roll forward for installed hosts. Windows reboot testing remains tracked in #16.
+
 ## Signed upgrade verification · 29 Dec 2026 UTC
 
 [Agent v1.6.0](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.0) is published. Verified the six binaries, Linux installer, signature and manifest against the release commit. The first local continuity run caught a stale v1.5.2 mock. The test now serves the signed migration target for all three supported origins. This test-only follow-up promotes the fixture without changing VERSION. Release owner checks each native PublishedMigration log before merging, then confirms both installer pins. Actual Windows sign-out and reboot remain open under [#16](https://github.com/shady-labs/downbad-agent/issues/16).

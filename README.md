@@ -62,7 +62,7 @@ Share only the status line if needed. Keep full logs, configuration, credentials
 
 ## Recovery after approval
 
-If setup fails after approval, v1.5.1 checks for the local service or installation files. Check Infrastructure for unfinished registration when local cleanup is confirmed. If a service remains or cleanup is unknown, inspect DownBadAgent in Windows Services, the macOS login agent or the Linux Docker container before retrying. Never post an enrollment command, key or code.
+If setup fails after approval, v1.5.1 checks for the local service or installation files. Check Infrastructure for unfinished registration when local cleanup is confirmed. If a service remains or cleanup is unknown, inspect **pninefive Agent** in Windows Services, the macOS login agent or the Linux Docker container before retrying. Never post an enrollment command, key or code.
 
 Disabling updates locally takes effect even if the dashboard is unavailable. A sync warning means you should recheck Infrastructure → Agent updates once reconnected. Monitoring continues independently. An inaccessible or invalid service path means setup cannot confirm cleanup.
 
@@ -205,7 +205,7 @@ A single-use install code expires after 15 minutes. Only the first successful cl
 
 For `agent-v1.1.0` and newer, run the Windows install command in PowerShell 5.1 or later opened as **Administrator** on x64 or ARM64. The command downloads the unsigned release executable and verifies its SHA-256 digest. Review your device policy before installing it.
 
-The installer registers `DownBadAgent` in Windows Services and starts it. It runs under Windows’ built-in **Local Service** account and starts automatically at boot. It continues when you sign out and runs without a console window. The machine must be awake and online to report. Open `services.msc` to see its state, startup type and account. In Event Viewer, open **Windows Logs → Application** and filter for source `DownBadAgent` to see start, stop and reporting errors.
+The installer starts **pninefive Agent** in Windows Services. PowerShell still uses the service name `DownBadAgent`. Older installations may retain their earlier display name. It runs under Windows’ built-in **Local Service** account and starts automatically at boot. It continues when you sign out and runs without a console window. The machine must be awake and online to report. Open `services.msc` to see its state, startup type and account. In Event Viewer, open **Windows Logs → Application** and filter for source `DownBadAgent` to see start, stop and reporting errors.
 
 The service sends CPU, memory, disk usage for the agent’s volume, aggregate network counters, OS and kernel version, CPU architecture and core count, and uptime to the dashboard over outbound HTTPS about every 30 seconds. Optional private checks also send check labels, protocol, results, latency and HTTP status. The targets stay in the local `checks` file and install command. The agent opens no inbound ports. A Windows install needs PowerShell and uses native counters. Docker discovery is available on Linux and macOS.
 

@@ -24,7 +24,7 @@ func failureSummary(err error) string {
 		{"polling interrupted", "Polling interrupted. Inspect Infrastructure before retrying."},
 		{"registration refused", "Registration refused. Inspect the existing server and workspace limit."},
 		{"install reply missing", "Ticket not received. Confirm the machine and workspace in Infrastructure. Recover only an expired unclaimed machine."},
-		{"service installation", "Service installation or rollback needs attention. Inspect DownBadAgent and Infrastructure."},
+		{"service installation", "Service installation or rollback needs attention. Check pninefive Agent in Windows Services and review Infrastructure."},
 		{"installed, first report", "First report or service confirmation missing. Check the service and Infrastructure."},
 		{"existing installation", "Check the existing installation before retrying. Do not replace it."},
 	} {
