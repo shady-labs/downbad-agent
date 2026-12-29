@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Split target validation and hosted installation tests from ordinary enrollment. Document fast and focused checks, require named passes for hosted rehearsals and include Go module changes in Windows probe CI.
+
 - Use the Windows Services display name in install recovery. PowerShell and upgrades continue to use `DownBadAgent`.
 
 - Exercise the published v1.3.2 → v1.5.2 → v1.6.0 upgrade on disposable hosts using pinned manifests.

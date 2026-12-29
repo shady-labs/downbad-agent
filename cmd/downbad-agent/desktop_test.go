@@ -54,6 +54,9 @@ func TestDesktopEnrollment(t *testing.T) {
 }
 
 func TestDesktopHost(t *testing.T) {
+	if testing.Short() {
+		t.Skip("samples live host counters")
+	}
 	a, err := readCounters()
 	if err != nil {
 		t.Fatal(err)

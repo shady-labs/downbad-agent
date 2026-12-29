@@ -1,4 +1,5 @@
-package main
+// Package monitortarget validates the optional uptime check during enrollment.
+package monitortarget
 
 import (
 	"errors"
@@ -13,9 +14,9 @@ import (
 
 const enrollmentTarget = "DOWNBAD_MONITOR_TARGET"
 
-// Take this once, before any OS preflight, browser, installer or updater can
-// inherit it. An explicit empty value must not downgrade to host-only enrollment.
-func takeMonitorTarget() (string, error) {
+// Take consumes the optional target before child processes can inherit it.
+// An explicit empty value must not downgrade to host-only enrollment.
+func Take() (string, error) {
 	target, ok := os.LookupEnv(enrollmentTarget)
 	if !ok {
 		return "", nil

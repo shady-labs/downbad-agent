@@ -3,6 +3,8 @@ on:
   pull_request:
     branches: [master]
     paths:
+      - 'go.mod'
+      - 'go.sum'
       - 'cmd/pninefive-probe/**'
       - 'scripts/build-probe.sh'
       - 'scripts/test-probe-service.ps1'
