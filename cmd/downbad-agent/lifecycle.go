@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -38,12 +39,18 @@ type updateState struct {
 	CheckID   int64  `json:"checkId,omitempty"`
 }
 
+var reportToken = regexp.MustCompile(`^ova_[A-Za-z0-9_-]{43}$`)
+
+func validOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	return err == nil && u.Hostname() != "" && u.User == nil && origin == u.Scheme+"://"+u.Host &&
+		(u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1")))
+}
+
 func lifecycleRequest(origin, token string, state *updateState) (policy, error) {
 	var p policy
-	u, err := url.Parse(origin)
-	if err != nil || u.Hostname() == "" || u.User != nil || strings.TrimSuffix(origin, "/") != u.Scheme+"://"+u.Host ||
-		!(u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1"))) ||
-		!regexpToken(token) {
+	origin = strings.TrimSuffix(origin, "/")
+	if !validOrigin(origin) || !reportToken.MatchString(token) {
 		return p, errors.New("invalid agent configuration")
 	}
 	method := http.MethodGet
@@ -56,7 +63,7 @@ func lifecycleRequest(origin, token string, state *updateState) (policy, error) 
 		}
 		body = bytes.NewReader(data)
 	}
-	req, err := http.NewRequest(method, u.JoinPath("v1/agent/updates").String(), body)
+	req, err := http.NewRequest(method, origin+"/v1/agent/updates", body)
 	if err != nil {
 		return p, errors.New("invalid update endpoint")
 	}
@@ -84,24 +91,18 @@ func lifecycleRequest(origin, token string, state *updateState) (policy, error) 
 		Version    *string `json:"version"`
 		ReportedAt *int64  `json:"reportedAt"`
 	}
-	if err != nil || len(data) > 4096 || json.Unmarshal(data, &required) != nil || required.Automatic == nil || required.Pin == nil || required.Window == nil || required.CheckID == nil || required.Version == nil || required.ReportedAt == nil || json.Unmarshal(data, &p) != nil ||
-		p.CheckID < 0 || p.ReportedAt < 0 || (p.Pin != "" && !validTag(p.Pin)) || (p.Version != "" && !validTag(p.Version)) || !validWindowUTC(p.WindowUTC) {
+	if err != nil || len(data) > 4096 || json.Unmarshal(data, &required) != nil || required.Automatic == nil ||
+		required.Pin == nil || required.Window == nil || required.CheckID == nil || required.Version == nil || required.ReportedAt == nil {
+		return policy{}, errors.New("invalid update settings")
+	}
+	p = policy{Automatic: *required.Automatic, Pin: *required.Pin, WindowUTC: *required.Window,
+		CheckID: *required.CheckID, Version: *required.Version, ReportedAt: *required.ReportedAt}
+	if p.CheckID < 0 || p.ReportedAt < 0 || (p.Pin != "" && !validTag(p.Pin)) || (p.Version != "" && !validTag(p.Version)) || !validWindowUTC(p.WindowUTC) {
 		return policy{}, errors.New("invalid update settings")
 	}
 	return p, nil
 }
 
-func regexpToken(token string) bool {
-	if len(token) != 47 || !strings.HasPrefix(token, "ova_") {
-		return false
-	}
-	for _, c := range token[4:] {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '-') {
-			return false
-		}
-	}
-	return true
-}
 func validWindowUTC(window string) bool {
 	if window == "" {
 		return true

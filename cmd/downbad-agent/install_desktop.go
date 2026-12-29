@@ -11,10 +11,8 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 )
 
@@ -30,12 +28,6 @@ type enrollment struct {
 	Checks string
 }
 
-func validOrigin(origin string) bool {
-	u, err := url.Parse(origin)
-	return err == nil && u.Hostname() != "" && u.User == nil && origin == u.Scheme+"://"+u.Host &&
-		(u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1" || u.Hostname() == "::1")))
-}
-
 func parseInput(r io.Reader) (enrollment, error) {
 	var e enrollment
 	input, err := io.ReadAll(io.LimitReader(r, 16384))
@@ -43,7 +35,7 @@ func parseInput(r io.Reader) (enrollment, error) {
 		return e, err
 	}
 	b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(input)))
-	if err != nil || json.Unmarshal(b, &e) != nil || !validOrigin(e.Origin) || !regexp.MustCompile("^ovi_[A-Za-z0-9_-]{43}$").MatchString(e.Code) {
+	if err != nil || json.Unmarshal(b, &e) != nil || !validOrigin(e.Origin) || !ticketPattern.MatchString(e.Code) {
 		return e, errors.New("invalid install command. Copy a fresh command from Infrastructure")
 	}
 	seen := map[string]bool{}
@@ -78,7 +70,7 @@ func claim(e enrollment) (config, error) {
 		return c, fmt.Errorf("enrollment failed: HTTP %d", resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 48))
-	if err != nil || !regexp.MustCompile("^ova_[A-Za-z0-9_-]{43}$").Match(raw) {
+	if err != nil || !reportToken.Match(raw) {
 		return c, errors.New("invalid reporting token")
 	}
 	return config{e.Origin, e.Docker, string(raw)}, nil
@@ -118,7 +110,7 @@ func writeInstall(dir string, e enrollment) error {
 func loadConfig(dir string) (config, error) {
 	data, err := os.ReadFile(filepath.Join(dir, "agent.json"))
 	var c config
-	if err != nil || json.Unmarshal(data, &c) != nil || !validOrigin(c.Origin) || !regexp.MustCompile("^ova_[A-Za-z0-9_-]{43}$").MatchString(c.Token) {
+	if err != nil || json.Unmarshal(data, &c) != nil || !validOrigin(c.Origin) || !reportToken.MatchString(c.Token) {
 		return config{}, errors.New("missing or invalid pninefive configuration")
 	}
 	return c, nil

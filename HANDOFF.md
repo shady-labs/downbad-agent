@@ -4,10 +4,10 @@
 
 **29 Dec 2026 UTC**
 
-[Interface #157](https://github.com/shady-labs/downbad-interface/issues/157) · See [test selection](README.md#testing) and [contract ownership](ai/README.md). Target parsing moved to `internal/monitortarget`. The hosted install now has a dedicated test file. Probe CI covers module changes. The release plan creates two unsigned test commits in a temporary repo, avoiding local signing prompts.
+[Interface #157](https://github.com/shady-labs/downbad-interface/issues/157) · The second pass split browser enrollment into request, polling, approval and installation. Managed updates now separate command dispatch from file replacement and rollback. See the [source map](README.md#source-map-and-release-boundary) for entry points and focused tests. No protocol, service identity, installer or pin change.
 
-Darwin ARM64 passed short and normal suites, vet, race, packaging dry run, Windows agent and probe test cross-compiles and probe build. A temporary report test regression failed and the original passed. Review all hosted checks before merge. Published migration remains opt-in. No VERSION, installer payload, pin or signing policy change. Revert the PR to roll back. Windows reboot remains open in [#16](https://github.com/shady-labs/downbad-agent/issues/16).
+On Apple silicon, short and full suites, vet, race, release plan, six-target dry run and desktop builds passed. Windows and Linux agent tests and Windows probe tests cross-compiled. New tests cover manual retry, check-only behavior and disabling automatic updates during staging. The local run skipped the hosted install, Windows target check and optional isolated probe API.
 
-Keep [v1.6.1](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.1) as the published baseline. The release owner checks hosted Windows, macOS and Linux installation, packaging and Windows probe service results. This change goes to master only and needs no host update. Keep the [skills enrollment exercise](https://github.com/shady-labs/downbad-skills/blob/master/tests/onboarding.md) aligned with both test packages.
+The PR owner checks hosted Linux, macOS and Windows results before merge. Revert this PR to roll back source. Keep [v1.6.1](https://github.com/shady-labs/downbad-agent/releases/tag/v1.6.1) published until a separately approved release. Existing hosts stay unchanged. Windows reboot remains open in [#16](https://github.com/shady-labs/downbad-agent/issues/16).
 
 [Live board](https://github.com/orgs/shady-labs/projects/1/views/2) · [Prior handoff and release evidence](https://github.com/shady-labs/downbad-agent/blob/c32d009195af59ce48c3e8b85aacf6297bbc10f1/HANDOFF.md)

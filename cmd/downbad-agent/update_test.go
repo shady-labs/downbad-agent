@@ -5,10 +5,12 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +44,7 @@ func TestUpdatePolicySelection(t *testing.T) {
 	s := updateJournal{Current: "v1.4.0", Latest: "v1.4.1", EligibleAt: now.Add(time.Minute).UnixMilli()}
 	assert := func(want string) {
 		t.Helper()
-		if got := s.nextState(p, now); got != want {
+		if got := s.nextState("run", p, now); got != want {
 			t.Fatalf("want %s, got %s", want, got)
 		}
 	}
@@ -65,6 +67,67 @@ func TestUpdatePolicySelection(t *testing.T) {
 	assert("current")
 	s.Latest = "v1.3.2"
 	assert("failed")
+}
+
+func TestUpdateCommandSelection(t *testing.T) {
+	s := updateJournal{Current: "v1.5.2", Latest: "v1.6.1"}
+	for _, tc := range []struct {
+		command               string
+		automatic, rolledBack bool
+		want                  string
+	}{
+		{"run", true, false, "updating"},
+		{"check", true, false, "available"},
+		{"run", false, false, "available"},
+		{"run", true, true, "rolled_back"},
+		{"check", true, true, "rolled_back"},
+		{"apply", false, true, "updating"},
+		{"enable", false, true, "updating"},
+	} {
+		s.Failed = ""
+		if tc.rolledBack {
+			s.Failed = s.Latest
+		}
+		if got := s.nextState(tc.command, policy{Automatic: tc.automatic}, time.Now()); got != tc.want {
+			t.Errorf("%+v returned %q", tc, got)
+		}
+	}
+}
+
+func TestUpdateDeferredWhenPolicyChangesDuringStaging(t *testing.T) {
+	s := &updateJournal{Current: "v1.5.2", Latest: "v1.6.1", Managed: true}
+	states := make(chan string, 2)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			json.NewEncoder(w).Encode(policy{Automatic: false, Version: "v1.5.2"})
+			return
+		}
+		var state updateState
+		if err := json.NewDecoder(r.Body).Decode(&state); err != nil {
+			t.Error(err)
+		}
+		states <- state.State
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+	staged, cleaned := false, false
+	h := updateHost{
+		kind: "linux", dir: t.TempDir(),
+		prepare:  func([]byte) error { staged = true; return nil },
+		finish:   func() { cleaned = true },
+		running:  func() bool { return true },
+		activate: func() error { t.Fatal("activated after auto-update was disabled"); return nil },
+	}
+	u := updateRun{host: h, journal: s, origin: server.URL, token: "ova_" + strings.Repeat("x", 43), command: "run"}
+	if err := u.apply(policy{Automatic: true}, []byte("fixture")); err == nil {
+		t.Fatal("expected deferral")
+	}
+	if !staged || !cleaned || s.Pending != "" || s.Current != "v1.5.2" || s.Failed != "" {
+		t.Fatalf("staged=%v cleaned=%v journal=%+v", staged, cleaned, s)
+	}
+	if len(states) != 1 || <-states != "scheduled" {
+		t.Fatal("expected only a scheduled report")
+	}
 }
 
 func TestUpdateLock(t *testing.T) {
