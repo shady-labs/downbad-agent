@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -148,6 +149,7 @@ func TestHostedMachine(t *testing.T) {
 	}
 	var claims, requests, reports, attempts, visits, polls, port atomic.Int32
 	var proofOK, runningOK, manualStarted, refuse atomic.Bool
+	var failOnce, recovered atomic.Bool
 	var host hostedReceiver
 	host.last.Store(&policy{})
 	host.status.Store(&updateState{})
@@ -269,12 +271,23 @@ if (location.hash === "#request=%s") {
 				w.WriteHeader(400)
 				return
 			}
+			if failOnce.Swap(false) {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
 			if !host.acceptReport(r.Header.Get("Downbad-Agent")) {
 				t.Error("unexpected agent metadata")
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
 			reports.Add(1)
+			w.Header().Set("Pninefive-Interfaces", "1")
+			if len(data.Interfaces) == 2 {
+				a, b := data.Interfaces[0], data.Interfaces[1]
+				if a.Slot == 1 && a.Capacity == 1e9 && a.State == "ok" && a.RX != nil && a.TX != nil && b.Slot == 2 && b.State == "missing" && b.RX == nil && b.TX == nil {
+					recovered.Store(true)
+				}
+			}
 			w.WriteHeader(204)
 		default:
 			w.WriteHeader(404)
@@ -397,6 +410,10 @@ if (location.hash === "#request=%s") {
 			t.Fatal("enrollment changed")
 		}
 		t.Log("scheduler, forced health rejection, restoration, activation and fresh reporting passed")
+		checkHostedNetwork(t, h, &failOnce, &recovered)
+		if claims.Load() != 1 {
+			t.Fatal("reconnect attempted a second enrollment")
+		}
 	}()
 	if strings.HasPrefix(os.Getenv("GITHUB_HEAD_REF"), "test/published-migration") || os.Getenv("DOWNBAD_VERIFY_PUBLISHED_MIGRATION") == "1" {
 		t.Run("PublishedMigration", func(t *testing.T) {
@@ -419,6 +436,61 @@ if (location.hash === "#request=%s") {
 		t.Fatalf("cleanup failed %v", err)
 	}
 	t.Log("native install, local service, authenticated first report, duplicate prevention and cleanup passed", runtime.GOOS)
+}
+
+// Only reached from the isolated, hosted service fixture with a loopback receiver.
+func checkHostedNetwork(t *testing.T, h updateHost, failOnce, recovered *atomic.Bool) {
+	t.Helper()
+	dir := filepath.Dir(h.dir)
+	if runtime.GOOS == "linux" {
+		dir = filepath.Join(dir, "services")
+	}
+	path := filepath.Join(dir, "interfaces")
+	devices, err := net.Interfaces()
+	if err != nil {
+		t.Fatal("cannot select a disposable interface")
+	}
+	name := ""
+	for _, n := range devices {
+		if n.Flags&net.FlagUp != 0 && n.Flags&net.FlagLoopback == 0 && len(n.HardwareAddr) > 0 {
+			name = n.Name
+			break
+		}
+	}
+	if name == "" {
+		t.Fatal("no disposable adapter")
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+	if err != nil {
+		t.Fatal("cannot create local fixture")
+	}
+	defer os.Remove(path)
+	_, err = fmt.Fprintf(f, "1 1Gbps %s\n2 - pninefive-no-such-fixture\n", name)
+	if closeErr := f.Close(); err != nil || closeErr != nil {
+		t.Fatal("cannot write local fixture")
+	}
+	if runtime.GOOS == "linux" && os.Chmod(path, 0644) != nil {
+		t.Fatal("Docker mount permissions")
+	}
+	if runtime.GOOS == "windows" {
+		query := `$s = Get-CimInstance Win32_Service -Filter "Name='DownBadAgent'"
+if ($s.State -ne 'Running' -or $s.StartMode -ne 'Auto' -or $s.StartName -ne 'NT AUTHORITY\LocalService' -or (Get-Process -Id $s.ProcessId).SessionId -ne 0) {exit 1}`
+		if exec.Command("powershell.exe", "-NoProfile", "-Command", query).Run() != nil {
+			t.Fatal("expected automatic LocalService in session zero")
+		}
+		if h.stop() != nil || h.running() || h.start() != nil || !h.running() {
+			t.Fatal("SCM stop and restart failed")
+		}
+		t.Log("LocalService automatic start policy, session zero, stop and restart passed. No sign-out or reboot simulated.")
+	}
+	failOnce.Store(true)
+	for deadline := time.Now().Add(125 * time.Second); time.Now().Before(deadline); time.Sleep(time.Second) {
+		if !failOnce.Load() && recovered.Load() && h.running() {
+			t.Log("temporary receiver failure, reconnect, active counters and missing adapter passed")
+			return
+		}
+	}
+	t.Fatal("no selected interface data after reconnect")
 }
 
 func TestReadableApproval(t *testing.T) {

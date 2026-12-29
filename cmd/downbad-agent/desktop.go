@@ -20,13 +20,21 @@ import (
 )
 
 type reading struct {
+	network     networkSnapshot
 	at          time.Time
 	rx, tx      uint64
 	busy, total float64
 }
 
 func readCounters() (reading, error) {
+	return readHostCounters("")
+}
+
+func readHostCounters(dir string) (reading, error) {
 	var r reading
+	if dir != "" {
+		r.network = readInterfaces(dir)
+	}
 	t, err := cpu.Times(false)
 	if err != nil || len(t) == 0 {
 		return r, errors.New("cannot read CPU counters")
@@ -41,6 +49,7 @@ func readCounters() (reading, error) {
 		if n.Name == "lo0" || strings.Contains(strings.ToLower(n.Name), "loopback") {
 			continue
 		}
+		r.network.add(n.Name, n.BytesRecv, n.BytesSent)
 		r.rx += n.BytesRecv
 		r.tx += n.BytesSent
 	}
@@ -55,6 +64,7 @@ func measure(before, after reading, volume string) (sample, error) {
 	}
 	s.CPU = min(100, int(100*(after.busy-before.busy)/(after.total-before.total)+.5))
 	elapsed := after.at.Sub(before.at).Seconds()
+	s.Interfaces = after.network.delta(before.network, before.at, after.at)
 	s.RX = rate(before.rx, after.rx, elapsed)
 	s.TX = rate(before.tx, after.tx, elapsed)
 	m, err := mem.VirtualMemory()
@@ -106,18 +116,19 @@ func desktopServices(ctx context.Context, dir string, docker bool) services {
 
 var client = reportingClient(12 * time.Second)
 
-func run(ctx context.Context, dir string, c config, logError func(error)) {
+func run(ctx context.Context, dir string, c config, emit func(bool, string)) {
 	var reporter sender
+	var diag diagnostics
 	var previous reading
 	for ctx.Err() == nil {
 		started := time.Now()
 		next := started.Add(reportPeriod)
-		current, err := readCounters()
+		var s sample
+		current, err := readHostCounters(dir)
 		if err == nil {
 			if previous.at.IsZero() {
 				next = started.Add(time.Second)
 			} else {
-				var s sample
 				s, err = measure(previous, current, dir)
 				if err == nil {
 					s.Services = desktopServices(ctx, dir, c.Docker)
@@ -126,8 +137,8 @@ func run(ctx context.Context, dir string, c config, logError func(error)) {
 			}
 			previous = current
 		}
-		if err != nil && ctx.Err() == nil {
-			logError(err)
+		if ctx.Err() == nil && (err != nil || s.Services.ObservationQuality != nil) {
+			diag.observe(time.Now(), s, current.network.invalid, err, emit)
 		}
 		timer := time.NewTimer(max(time.Second, time.Until(next)))
 		select {

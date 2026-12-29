@@ -264,11 +264,11 @@ func (s agentService) Execute(_ []string, requests <-chan svc.ChangeRequest, sta
 	return serve(requests, statuses, func(ctx context.Context) {
 		events.Info(1, "pninefive Agent started. It reports host metrics and configured private checks every 30 seconds.")
 		defer events.Info(2, "pninefive Agent stopped.")
-		var lastWarning time.Time
-		run(ctx, s.dir, c, func(error) {
-			if time.Since(lastWarning) >= 5*time.Minute {
-				events.Warning(4, "pninefive Agent could not collect or send a report. Check the machine and its connection to the dashboard.")
-				lastWarning = time.Now()
+		run(ctx, s.dir, c, func(warn bool, line string) {
+			if warn {
+				events.Warning(4, line)
+			} else {
+				events.Info(5, line)
 			}
 		})
 	})

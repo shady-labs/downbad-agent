@@ -53,7 +53,7 @@ func TestInstalledOriginContinuity(t *testing.T) {
 					}
 					return &http.Response{Request: req, StatusCode: code, Header: h, Body: io.NopCloser(strings.NewReader(body))}, nil
 				})
-				reportErr := report(t.Context(), reportingClient(time.Second), origin+"/v1/agent/report", token, sample{CPU: 42})
+				reportErr := new(sender).send(t.Context(), reportingClient(time.Second), origin+"/v1/agent/report", token, sample{CPU: 42})
 				p, readErr := lifecycleRequest(origin, token, nil)
 				_, writeErr := lifecycleRequest(origin, token, &updateState{State: "current"})
 				for _, err := range []error{reportErr, readErr, writeErr} {

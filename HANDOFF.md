@@ -1,5 +1,15 @@
 # pninefive agent handoff
 
+## Monitoring polish · 29 Dec 2026
+
+[Agent #15](https://github.com/shady-labs/downbad-agent/issues/15) and [#16](https://github.com/shady-labs/downbad-agent/issues/16) · v1.6.0 candidate. [Setup and diagnostics](README.md#interface-traffic--v160). Keep the five-file Linux bundle and existing aggregate bytes/s. A successful report advertising `Pninefive-Interfaces: 1` enables the next sample’s optional numbered slots in bits/s. An old API gets the baseline payload. A mid-session schema rejection falls back on the next scheduled sample. File removal disables selected reporting. Credentials, names of adapters and private targets stay local.
+
+Local macOS arm64 vet, race suite, release plan, dry-run signing and installer checks passed. All six binaries and test packages cross-compiled. An isolated Linux arm64 Docker receiver accepted the extracted five-file reporter’s first aggregate sample, then active and missing slots after negotiation. No customer host or credential was used.
+
+Release owner should check the three disposable native jobs, API deployment and master CI before approving the protected release. Verify all nine assets, then coordinate API and web pins. The Windows job checks automatic startup configuration, session zero, SCM stop and restart, and recovery after a 503. Actual interactive sign-out and reboot remain separate evidence for #16. On a disposable Windows VM with an independent fixture receiver, confirm reports continue after sign-out, resume after reboot before login, recover from network loss and stop after service removal. Preserve enrollment and check for a single service. Keep #16 open until verified.
+
+For rollback, remove the local selection or stop advertising the header. Retain v1.5.2 and previously signed downloads. Do not overwrite a tag or change a customer installation during verification.
+
 ## Ongoing Windows probes · 27 Dec 2026
 
 [Web #132](https://github.com/shady-labs/downbad-interface/issues/132) and [worker #50](https://github.com/shady-labs/downbad-agent/issues/50). The API must support signed mode and migration 031. The [guide](docs/probe.md) covers a 24-hour foreground trial, Skip trial, accepted promotion and local removal. Only the host can approve ongoing access and Windows installation. The normal monitoring agent is independent.

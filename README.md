@@ -22,6 +22,44 @@ On PRs to master, **Check handoff and docs (advisory)** warns in the Checks tab 
 
 Start setup at [pninefive.xyz](https://pninefive.xyz/get-started.md). The agent source opens the new site. Previously signed releases, including v1.5.1, open the original passkey site. Use the exact browser link opened by the verified installer. Do not move a code to another host.
 
+## Interface traffic · v1.6.0
+
+The default is still aggregate receive and transmit rates in bytes per second. To measure a particular link, add a local UTF-8 file called `interfaces` next to `checks` on the enrolled host. Use an administrator-controlled directory readable by the service.
+
+| Installation | File |
+| --- | --- |
+| Windows service | `%ProgramData%\DownBadAgent\interfaces` |
+| macOS login | `~/Library/Application Support/DownBadAgent/interfaces` |
+| Linux Docker | `~/.overline/services/interfaces` on the host, readable by UID 65534 |
+| Native Linux | `/overline/interfaces` |
+
+Use one line per adapter. Enter a slot from 1 to 8, the capacity or `-` if unknown, then the exact local interface name. Example entries for different machines follow.
+
+```text
+1 1Gbps eth0
+2 - en0
+3 250Mbps Ethernet 2
+```
+
+Use positive whole numbers in decimal `bps`, `Kbps`, `Mbps`, `Gbps` or `Tbps`, up to 1,000 Tbps. Only set a known capacity. Unknown capacity gives traffic rates without a utilization claim. Keep slots and names unique. Empty lines and lines starting with `#` are ignored. A malformed, oversized (over 4 KiB), inaccessible or symbolic-link file disables per-interface reporting while aggregate reporting continues. Remove the file to opt out. Review it before enrolling another workspace.
+
+The agent rereads the file every 30 seconds. After the API advertises support, each selected slot reports state, optional capacity and, when valid, receive and transmit bits per second. Adapter names, addresses and device IDs stay local. A new slot warms up. Missing devices, resets, changes of adapter or capacity and intervals over 60 seconds produce no rates until a fresh pair of readings is available. The next scheduled report drops the extension if the API stops advertising it or rejects the field.
+
+## Troubleshooting agent reports
+
+Start in **Infrastructure** with the installed version, latest accepted report and collector status. Check the Windows Application log under `DownBadAgent`, the Linux service journal or `docker logs overline-agent` locally. On macOS check the login service and dashboard. A local status line records transitions and repeats an ongoing fault every five minutes. The last success is the most recent HTTP 204 observed by this process at the time of the log entry. It starts as unknown after restart. For example, a reporting host may have a Docker permission problem.
+
+```text
+pninefive version=v1.6.0 last_success=2026-12-29T01:00:00Z report=ok docker=permission checks=ok interfaces=off
+```
+
+- **Offline or delayed** — Check power, service state, clock and outbound HTTPS. The reporter tries again at the next interval. A `connection` error means no response was received. For `http_401` or `http_403`, verify the enrollment and follow [credential recovery](#rotate-a-reporting-credential-or-recover-enrollment). Avoid duplicate enrollment.
+- **Docker permission or stale** — Verify the snapshot owner can run `docker ps` under the scheduled environment. Check cron and the read-only snapshot mount. Avoid granting broad socket permissions. Windows service installs report Docker as off.
+- **Private checks delayed or invalid** — Check the [local file](#docker-discovery-and-private-checks), service access and local reachability. Each attempt has a four-second timeout. A failed target differs from incomplete collection. Wait for a fresh report before treating a missing observation as recovery.
+- **Interface missing or reset** — Verify the exact adapter name and slot, then wait for two consecutive healthy readings. For `invalid`, check file permissions, syntax and units.
+
+Share only the status line if needed. Keep full logs, configuration, credentials and private targets local.
+
 ## Recovery after approval
 
 If setup fails after approval, v1.5.1 checks for the local service or installation files. Check Infrastructure for unfinished registration when local cleanup is confirmed. If a service remains or cleanup is unknown, inspect DownBadAgent in Windows Services, the macOS login agent or the Linux Docker container before retrying. Never post an enrollment command, key or code.

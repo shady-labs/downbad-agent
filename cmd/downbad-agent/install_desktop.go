@@ -125,7 +125,7 @@ func loadConfig(dir string) (config, error) {
 }
 
 func removeLocalConfig(dir string) error {
-	for _, file := range []string{"agent.json", "checks", "docker"} {
+	for _, file := range []string{"agent.json", "checks", "docker", "interfaces"} {
 		if err := os.Remove(filepath.Join(dir, file)); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -182,7 +182,7 @@ func main() {
 		c, err = loadConfig(dir)
 		if err == nil {
 			log.Print("pninefive agent running. Reports every 30 seconds.")
-			run(context.Background(), dir, c, func(err error) { log.Print(err) })
+			run(context.Background(), dir, c, func(_ bool, line string) { log.Print(line) })
 		}
 	case "service":
 		err = runService(dir)
