@@ -36,7 +36,7 @@ type history struct {
 type state struct {
 	Seed                  []byte
 	Approval              *approval `json:",omitempty"`
-	background            bool      // selected only by the Windows service entry point
+	background            bool      // selected only by installed service worker entry points
 	Start                 int64
 	LastPoll              int64
 	LastCheck             int64

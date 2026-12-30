@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove")
+var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove | updates-on | updates-off")
 
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, err)

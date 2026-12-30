@@ -1,0 +1,109 @@
+name: Linux Delhi probe
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+      - 'cmd/pninefive-probe/**'
+      - 'cmd/probe-release/**'
+      - 'internal/proberelease/**'
+      - 'scripts/build-probe.sh'
+      - 'docs/probe*.md'
+      - '.github/workflows/probe-linux.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Type probe-linux-v0.1.0 to publish the signed Linux pilot
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: linux-delhi-probe-${{ github.ref }}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./cmd/pninefive-probe ./cmd/probe-release ./internal/proberelease
+      - run: go test -race -count=1 ./cmd/pninefive-probe ./cmd/probe-release ./internal/proberelease
+      - run: |
+          set -euo pipefail
+          bash scripts/build-probe.sh dist-linux-probe linux
+          bash scripts/build-probe.sh dist-linux-rebuild linux
+          diff -r dist-linux-probe dist-linux-rebuild
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-linux-v0.1.0'
+    environment: agent-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    env:
+      TAG: probe-linux-v0.1.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require current green master and unused Linux tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh run list --workflow ci.yml --branch master --event push --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq length)" = 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: |
+          set -euo pipefail
+          go mod verify
+          bash scripts/build-probe.sh dist-linux-probe linux
+          bash scripts/build-probe.sh dist-linux-rebuild linux
+          diff -r dist-linux-probe dist-linux-rebuild
+      - name: Sign architecture-bound Linux manifests
+        env:
+          AGENT_SIGNING_SEED: ${{ secrets.AGENT_SIGNING_SEED }}
+          AGENT_VERIFY_KEY: ${{ vars.AGENT_VERIFY_KEY }}
+        run: go run ./cmd/probe-release -linux
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab
+        with:
+          cosign-release: v3.1.5
+      - name: Sign and verify Linux binaries
+        working-directory: dist-linux-probe
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            asset=pninefive-probe-linux-$arch
+            cosign sign-blob --yes --bundle "$asset.sigstore.json" "$asset"
+            cosign verify-blob --bundle "$asset.sigstore.json" \
+              --certificate-identity "https://github.com/$GITHUB_WORKFLOW_REF" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$asset"
+          done
+      - name: Verify immutable draft before publishing separate Linux prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist-linux-probe/* --draft --prerelease --target "$GITHUB_SHA" \
+            --title "pninefive Delhi Linux probe v0.1.0" --notes-file docs/probe-linux-release.md
+          gh release download "$TAG" --dir downloaded-linux
+          go run ./cmd/probe-release -verify-linux downloaded-linux
+          diff -r dist-linux-probe downloaded-linux
+          (cd downloaded-linux && sha256sum -c SHA256SUMS)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false

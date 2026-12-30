@@ -148,9 +148,12 @@ func TestLinuxServiceLocalControls(t *testing.T) {
 		t.Fatal(err)
 	}
 	before, _ := load(root)
-	for _, action := range []string{"pause", "resume", "status"} {
+	for _, action := range []string{"pause", "resume", "updates-on", "updates-off", "status"} {
 		if handled, err := hostCommand([]string{action}); !handled || err != nil {
 			t.Fatal(action, err)
+		}
+		if action == "updates-on" && !linuxUpdatesEnabled(root) || action == "updates-off" && linuxUpdatesEnabled(root) {
+			t.Fatal("update control marker disagrees", action)
 		}
 		if paused(root) != (action == "pause") {
 			t.Fatal("pause marker disagrees", action)

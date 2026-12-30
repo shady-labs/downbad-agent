@@ -10,7 +10,7 @@ Use the [source map](../README.md#source-map-and-release-boundary) and [test gui
 
 ## Community probes
 
-Keep the trial foreground only. Require signed device-specific ongoing consent and local Windows approval before installing a separate service. Test with synthetic identities on a disposable Windows runner. Exercise restart, pause, removal, tampered downloads, fallback and version checks. Keep signed update manifests separate from coordinator assignments and stable agent releases. Require a protected reviewer, current green master and explicit publication approval. Never use a live volunteer for a release test.
+Keep the trial foreground only. Require signed device-specific ongoing consent and a separate local installation decision on the intended Windows or Linux account before installing a service. Test with synthetic identities on a disposable Windows runner. Exercise restart, pause, removal, tampered downloads, fallback and version checks. Keep signed update manifests separate from coordinator assignments and stable agent releases. Linux manifests must also bind the architecture and use their own release feed; preserve local opt-out and identity across worker replacement. Require a protected reviewer, current green master and explicit publication approval. Never use a live volunteer for a release test.
 
 ## Managed agent lifecycle
 

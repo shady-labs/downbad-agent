@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -131,7 +132,7 @@ func offerService(root *os.Root) error {
 		return errDesktop
 	}
 	fmt.Println("Install the background probe for this Linux user? [yes/NO]")
-	fmt.Println("It runs while your systemd user manager is active. Updates are manual; no root access or automatic downloads. Use pause, resume or remove locally.")
+	fmt.Println("It runs while your systemd user manager is active. Signed worker updates from GitHub use up to 1 MiB for discovery and 12 MiB per download per day. GitHub sees the connection IP. No root access. Use pause, resume or remove locally.")
 	input := bufio.NewScanner(os.Stdin)
 	if !input.Scan() || strings.TrimSpace(input.Text()) != "yes" {
 		return errors.New("Background installation declined. No Linux service was installed.")
@@ -143,13 +144,16 @@ func offerService(root *os.Root) error {
 	if err := installLinux(root, source); err != nil {
 		return err
 	}
+	if err := linuxSetUpdates(root, true); err != nil {
+		return err
+	}
 	fmt.Println("Linux user service installed. Check status and the pilot page for an accepted reading. Boot without login requires administrator-configured user lingering.")
 	return nil
 }
 
-func runLinuxService(root *os.Root) error {
+func runLinuxWorker(root *os.Root) error {
 	executable, err := os.Executable()
-	if err != nil || executable != filepath.Join(root.Name(), linuxWorker) || !linuxInstalled(root) {
+	if err != nil || !linuxWorkerAllowed(root, executable, probeReleaseKey) || !linuxInstalled(root) {
 		return errLocal
 	}
 	// Installation holds the identity lock until the foreground connector exits.
@@ -175,6 +179,7 @@ func runLinuxService(root *os.Root) error {
 	s.background = true
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	go func() { _, _ = io.Copy(io.Discard, os.Stdin); cancel() }()
 	key, device := s.identity()
 	w := worker{device, key, decode(coordinatorKey, 32), probeClient()}
 	ongoing, err := w.checkHosting(ctx, root, &s)
@@ -195,6 +200,24 @@ func runLinuxService(root *os.Root) error {
 	return err
 }
 
+func runLinuxService(root *os.Root) error {
+	executable, err := os.Executable()
+	if err != nil || executable != filepath.Join(root.Name(), linuxWorker) || !linuxInstalled(root) {
+		return errLocal
+	}
+	if paused(root) {
+		return nil
+	}
+	if saved, e := load(root); e != nil {
+		return e
+	} else if saved.Ended {
+		return nil
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	return superviseLinux(ctx, root, executable, probeReleaseKey, fetchUpdate, 30*time.Second, 10*time.Second)
+}
+
 func hostCommand(args []string) (bool, error) {
 	if elevated() {
 		return false, nil
@@ -212,7 +235,16 @@ func hostCommand(args []string) (bool, error) {
 	if len(args) > 0 {
 		action = args[0]
 	}
+	if action == "worker-run" {
+		if len(args) != 1 {
+			return true, usage
+		}
+		return true, runLinuxWorker(root)
+	}
 	if action == "service-run" {
+		if len(args) != 1 {
+			return true, usage
+		}
 		return true, runLinuxService(root)
 	}
 	if !linuxInstalled(root) {
@@ -223,7 +255,7 @@ func hostCommand(args []string) (bool, error) {
 	}
 	switch action {
 	case "connect", "status":
-		fmt.Println("Linux systemd user service installed; updates are manual.")
+		linuxUpdateStatus(root, probeReleaseKey)
 		err := command(context.Background(), base, []string{"status"})
 		if err != nil {
 			return true, err
@@ -233,6 +265,12 @@ func hostCommand(args []string) (bool, error) {
 		} else {
 			fmt.Println("Service is active.")
 		}
+		return true, nil
+	case "updates-on", "updates-off":
+		if err := linuxSetUpdates(root, action == "updates-on"); err != nil {
+			return true, err
+		}
+		fmt.Printf("Linux automatic updates %t.\n", action == "updates-on")
 		return true, nil
 	case "pause":
 		if err := command(context.Background(), base, []string{"pause"}); err != nil {
@@ -267,6 +305,12 @@ func hostCommand(args []string) (bool, error) {
 		}
 		if linuxSystemctl("daemon-reload") != nil {
 			return true, errLinuxControl
+		}
+		linuxCleanup(root)
+		for _, name := range []string{linuxUpdateOptIn, linuxActive, linuxCandidate, linuxPrevious, linuxRejected, linuxUpdateCheck, linuxUpdateOutcome, "linux-supervisor.lock"} {
+			if err := root.Remove(name); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return true, errLocal
+			}
 		}
 		for _, name := range []string{linuxMarker, linuxWorker} {
 			if root.Remove(name) != nil {
