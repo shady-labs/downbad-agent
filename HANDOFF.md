@@ -1,5 +1,11 @@
 # pninefive agent handoff
 
+## Linux Delhi support · 30 Dec 2026
+
+Linux x64/ARM64 now have terminal and explicit SSH pairing (`connect --headless`), owner-only state, reproducible source builds and a systemd user service for ongoing hosting. Installation needs a fresh signed ongoing grant and local terminal confirmation. Tests cover missing consent, failed installation rollback, existing units, escaping and pause/resume/removal without rotating identity. Service startup rechecks ongoing authority. Linux updates are manual; the Windows publisher and update feed are unchanged. No API/schema migration or public signed Linux release.
+
+The companion interface selects the actual target independently of browser OS and explains Linux ongoing terms and controls. Native Linux x64 probe tests, macOS complete/race suites, vet, Linux x64/ARM64 builds and Windows cross-compilation passed. The Linux service sandbox was verified with a no-network disposable command. Native ARM64 and Windows service coverage remain CI responsibilities; the disposable API fixture is not configured locally. Live pairing and a fresh accepted measurement remain pending. Project board read failed (missing read:project scope); accessible issues/open PRs were checked. Owner: PR author; next: CI review, interface deployment and coordinator enrollment. Rollback disables/removes the Linux user unit before reverting source/UI and preserves the identity if reverting only the binary.
+
 ## Current priorities and pending decisions
 
 **29 Dec 2026 UTC**

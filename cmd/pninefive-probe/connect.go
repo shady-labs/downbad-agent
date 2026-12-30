@@ -19,7 +19,7 @@ const (
 )
 
 var (
-	errDesktop     = errors.New("Open the verified probe directly on the invited Windows x64 PC, in a regular desktop session.")
+	errDesktop     = errors.New("Use an interactive terminal on the invited computer. For Linux over SSH use connect --headless; keep input and output attached to the terminal.")
 	errBrowser     = errors.New("Could not open your default browser. Check its settings, reopen the invitation there, then launch the probe again.")
 	errPairTimeout = errors.New("Pairing timed out. Review the invitation in your default browser and relaunch the probe.")
 	errPairStopped = errors.New("Pairing unavailable. Check the invitation and consent on the pilot page. Ask the coordinator if the invitation expired.")

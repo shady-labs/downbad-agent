@@ -47,10 +47,26 @@ jobs:
           set -euo pipefail
           go test -count=1 -v ./cmd/pninefive-probe
           bash scripts/build-probe.sh
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go vet ./cmd/pninefive-probe
+      - run: go test -race -count=1 ./cmd/pninefive-probe
+      - run: bash scripts/build-probe.sh dist-linux-probe linux
   publish:
     environment: agent-release
     if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-v0.3.0'
-    needs: rehearse
+    needs: [rehearse, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

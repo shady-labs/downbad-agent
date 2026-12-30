@@ -36,3 +36,6 @@ func showFailure(err error) {
 	message, _ := windows.UTF16PtrFromString(err.Error())
 	windows.MessageBox(0, message, title, windows.MB_ICONERROR|windows.MB_SETFOREGROUND)
 }
+
+func headlessInteractive() bool    { return false }
+func headlessPairing(string) error { return errDesktop }
