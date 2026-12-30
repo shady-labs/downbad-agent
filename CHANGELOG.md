@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add signed automatic Linux probe worker updates with separate architecture-bound manifests, daily checks, local opt-in/out, cache verification and process rollback. Keep existing manual installations opted out until locally enabled; preserve Windows and monitoring-agent release channels.
+
 - Add Linux x64/ARM64 Delhi trials and explicitly approved systemd user services, interactive SSH pairing and reviewed source-build packaging. Preserve signed jobs, consent, identity and budget rules; Linux updates are manual.
 
 - Separate browser approval from installation and update commands from rollback. Reuse origin, token and maintenance window checks. Cover automatic update deferral during staging and manual retries after rollback.

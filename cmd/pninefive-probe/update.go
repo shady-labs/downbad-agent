@@ -124,21 +124,51 @@ func enabled(root *os.Root) bool {
 	return errors.Is(err, os.ErrNotExist)
 }
 
+type updateChannel struct {
+	baseline, binary, manifest, index, suffix, active, checked string
+	newer                                                      func(string, string) bool
+	verify                                                     func(string, []byte) (string, string, error)
+	enabled                                                    func(*os.Root) bool
+	unix                                                       bool
+}
+
+func windowsChannel() updateChannel {
+	return updateChannel{release.Current, release.Binary, release.Manifest, tagIndex, ".exe", activeManifest, checkTime, release.Newer, release.Verify, enabled, false}
+}
 func installed(root *os.Root, baseline, pin string) (probeBuild, error) {
-	raw, e := root.ReadFile(activeManifest)
+	return installedChannel(root, baseline, pin, windowsChannel())
+}
+func stageProbe(ctx context.Context, root *os.Root, current, pin string, now time.Time, get updateFetch) (probeBuild, error) {
+	return stageChannel(ctx, root, current, pin, now, get, windowsChannel())
+}
+
+func installedChannel(root *os.Root, baseline, pin string, channel updateChannel) (probeBuild, error) {
+	info, statErr := root.Lstat(channel.active)
+	if statErr == nil && (!info.Mode().IsRegular() || info.Size() > 1024 || channel.unix && !restricted(info)) {
+		return probeBuild{}, errUpdate
+	}
+	if statErr != nil && !errors.Is(statErr, os.ErrNotExist) {
+		return probeBuild{}, errUpdate
+	}
+	raw, e := root.ReadFile(channel.active)
 	if errors.Is(e, os.ErrNotExist) {
-		return probeBuild{release.Current, baseline, nil}, nil
+		return probeBuild{channel.baseline, baseline, nil}, nil
 	}
 	if e != nil {
 		return probeBuild{}, errUpdate
 	}
-	tag, hash, e := release.Verify(pin, raw)
-	if e != nil || !release.Newer(tag, release.Current) {
+	tag, hash, e := channel.verify(pin, raw)
+	if channel.unix && e == nil && (tag == channel.baseline || channel.newer(channel.baseline, tag)) {
+		// A separately approved local supervisor upgrade supersedes an older,
+		// correctly signed cache. Invalid signatures still fail closed.
+		return probeBuild{channel.baseline, baseline, nil}, nil
+	}
+	if e != nil || !channel.newer(tag, channel.baseline) {
 		return probeBuild{}, errUpdate
 	}
-	name := tag + ".exe"
+	name := tag + channel.suffix
 	fi, e := root.Lstat(name)
-	if e != nil || !fi.Mode().IsRegular() || fi.Size() > 12<<20 {
+	if e != nil || !fi.Mode().IsRegular() || fi.Size() > 12<<20 || channel.unix && (!restricted(fi) || fi.Mode().Perm()&0100 == 0) {
 		return probeBuild{}, errUpdate
 	}
 	data, e := root.ReadFile(name)
@@ -148,12 +178,15 @@ func installed(root *os.Root, baseline, pin string) (probeBuild, error) {
 	return probeBuild{tag, filepath.Join(root.Name(), name), raw}, nil
 }
 
-func stageProbe(ctx context.Context, root *os.Root, current, pin string, now time.Time, get updateFetch) (probeBuild, error) {
+func stageChannel(ctx context.Context, root *os.Root, current, pin string, now time.Time, get updateFetch, channel updateChannel) (probeBuild, error) {
 	var none probeBuild
-	if pin == "" || !enabled(root) {
+	if pin == "" || !channel.enabled(root) {
 		return none, nil
 	}
-	old, e := root.ReadFile(checkTime)
+	if info, err := root.Lstat(channel.checked); err == nil && (!info.Mode().IsRegular() || info.Size() > 32 || channel.unix && !restricted(info)) {
+		return none, errUpdate
+	}
+	old, e := root.ReadFile(channel.checked)
 	if e == nil {
 		last, e := strconv.ParseInt(string(old), 10, 64)
 		if e != nil || last <= 0 || now.Unix()-last < 86400 {
@@ -162,10 +195,10 @@ func stageProbe(ctx context.Context, root *os.Root, current, pin string, now tim
 	} else if !errors.Is(e, os.ErrNotExist) {
 		return none, e
 	}
-	if e = saveUpdate(root, checkTime, []byte(strconv.FormatInt(now.Unix(), 10))); e != nil {
+	if e = saveUpdate(root, channel.checked, []byte(strconv.FormatInt(now.Unix(), 10))); e != nil {
 		return none, e
 	}
-	data, e := get(ctx, tagIndex, (1<<20)-1024)
+	data, e := get(ctx, channel.index, (1<<20)-1024)
 	if e != nil {
 		return none, e
 	}
@@ -177,7 +210,7 @@ func stageProbe(ctx context.Context, root *os.Root, current, pin string, now tim
 	}
 	best := current
 	for _, ref := range refs {
-		if tag, ok := strings.CutPrefix(ref.Ref, "refs/tags/"); ok && release.Newer(tag, best) {
+		if tag, ok := strings.CutPrefix(ref.Ref, "refs/tags/"); ok && channel.newer(tag, best) {
 			best = tag
 		}
 	}
@@ -185,20 +218,25 @@ func stageProbe(ctx context.Context, root *os.Root, current, pin string, now tim
 		return none, nil
 	}
 	base := downloadBase + best + "/"
-	raw, e := get(ctx, base+release.Manifest, 1024)
+	raw, e := get(ctx, base+channel.manifest, 1024)
 	if e != nil {
 		return none, e
 	}
-	tag, hash, e := release.Verify(pin, raw)
-	if e != nil || tag != best || !enabled(root) {
+	tag, hash, e := channel.verify(pin, raw)
+	if e != nil || len(raw) > 1024 || tag != best || !channel.enabled(root) {
 		return none, errUpdate
 	}
-	body, e := get(ctx, base+release.Binary, 12<<20)
-	if e != nil || !release.Matches(hash, body) || !enabled(root) {
+	body, e := get(ctx, base+channel.binary, 12<<20)
+	if e != nil || len(body) > 12<<20 || !release.Matches(hash, body) || !channel.enabled(root) {
 		return none, errUpdate
 	}
-	if e = saveUpdate(root, tag+".exe", body); e != nil {
+	if e = saveUpdate(root, tag+channel.suffix, body); e != nil {
 		return none, e
 	}
-	return probeBuild{tag, filepath.Join(root.Name(), tag+".exe"), raw}, nil
+	if channel.unix {
+		if e = root.Chmod(tag+channel.suffix, 0700); e != nil {
+			return none, e
+		}
+	}
+	return probeBuild{tag, filepath.Join(root.Name(), tag+channel.suffix), raw}, nil
 }
