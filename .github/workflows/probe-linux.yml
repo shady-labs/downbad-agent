@@ -35,7 +35,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go vet ./cmd/pninefive-probe ./cmd/probe-release ./internal/proberelease
-      - run: go test -race -count=1 ./cmd/pninefive-probe ./internal/proberelease
+      - run: go test -race -count=1 ./cmd/pninefive-probe ./cmd/probe-release ./internal/proberelease
       - run: |
           set -euo pipefail
           bash scripts/build-probe.sh dist-linux-probe linux
@@ -102,6 +102,7 @@ jobs:
           gh release create "$TAG" dist-linux-probe/* --draft --prerelease --target "$GITHUB_SHA" \
             --title "pninefive Delhi Linux probe v0.1.0" --notes-file docs/probe-linux-release.md
           gh release download "$TAG" --dir downloaded-linux
+          go run ./cmd/probe-release -verify-linux downloaded-linux
           diff -r dist-linux-probe downloaded-linux
           (cd downloaded-linux && sha256sum -c SHA256SUMS)
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"

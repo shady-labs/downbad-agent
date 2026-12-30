@@ -4,20 +4,29 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"github.com/shady-labs/downbad-agent/internal/proberelease"
 	"log"
 	"os"
+	"path/filepath"
 )
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "-verify-linux" {
+		if err := verifyLinuxBundle(os.Args[2], proberelease.LinuxCurrent, proberelease.PublicKey); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("Verified Linux probe signatures and digests for", proberelease.LinuxCurrent)
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "-public" {
 		fmt.Println(proberelease.PublicKey)
 		return
 	}
 	linux := len(os.Args) == 2 && os.Args[1] == "-linux"
 	if len(os.Args) > 1 && !linux {
-		log.Fatal("usage: probe-release [-public|-linux]")
+		log.Fatal("usage: probe-release [-public|-linux|-verify-linux DIR]")
 	}
 	expected := proberelease.Current
 	if linux {
@@ -71,4 +80,34 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Print("Verified signed probe manifest for ", tag)
+}
+
+// verifyLinuxBundle checks downloaded release bytes without a private key,
+// network requests or executable launch. The production entry pins the key/tag.
+func verifyLinuxBundle(dir, expected, pin string) error {
+	for _, arch := range []string{"amd64", "arm64"} {
+		manifest := filepath.Join(dir, proberelease.LinuxManifest(arch))
+		info, err := os.Lstat(manifest)
+		if err != nil || !info.Mode().IsRegular() || info.Size() > 1024 {
+			return errors.New("invalid Linux release manifest")
+		}
+		raw, err := os.ReadFile(manifest)
+		if err != nil {
+			return err
+		}
+		tag, digest, err := proberelease.VerifyLinux(pin, arch, raw)
+		if err != nil || tag != expected {
+			return errors.New("Linux release signature or version mismatch")
+		}
+		binary := filepath.Join(dir, proberelease.LinuxBinary(arch))
+		info, err = os.Lstat(binary)
+		if err != nil || !info.Mode().IsRegular() || info.Size() > 12<<20 {
+			return errors.New("invalid Linux release binary")
+		}
+		body, err := os.ReadFile(binary)
+		if err != nil || !proberelease.Matches(digest, body) {
+			return errors.New("Linux release digest mismatch")
+		}
+	}
+	return nil
 }
