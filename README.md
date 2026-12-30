@@ -6,6 +6,10 @@ Monitor Linux, macOS and Windows machines with `downbad-agent`. [Start setup](ht
 - **[Upgrades and recovery](docs/compatibility.md)** · Keep your enrollment, saved origin, service, paths and update keys. Earlier versions can display the [old name](https://github.com/shady-labs/downbad-interface/issues/116). [Legacy desktop downloads](https://github.com/shady-labs/downbad-infra/releases) remain available.
 - **[Contributing](#testing)** · Run a focused check or rehearse a release. See the [history map](HISTORY.md) for the standalone import.
 
+## Planned for Sprint 5.5
+
+The [Linux and Docker detection plan](https://github.com/shady-labs/downbad-agent/issues/17) would let owners opt into security signals for [private review](https://github.com/shady-labs/downbad-interface/issues/54). Enrolling a server or enabling Docker metrics grants no such permission. This plan leaves installed agents and volunteer probes unchanged.
+
 ## [Delhi volunteer probe](docs/probe.md)
 
 This separate probe is invite-only. Windows x64 supports signed releases and updates; Linux x64 and ARM64 support reviewed source builds for trials and explicitly approved systemd user services. Linux ongoing services support architecture-bound signed worker updates. Existing manual installations require a local supervisor upgrade and `updates-on`; new installations enable updates after local approval. Use `updates-off` to opt out. For Linux over SSH, use `connect --headless` from an interactive terminal and compare the code in your trusted browser. See the [Linux setup](docs/probe.md#linux-setup). Maintainers can verify downloaded Linux signatures and digests without a signing key using `go run ./cmd/probe-release -verify-linux DIRECTORY`. The [quick test](https://pninefive.xyz/delhi) is optional. Monitoring agents never volunteer automatically. Open the private link in your default browser, verify and launch the signed program, match eight characters and select **Confirm this PC**. Wait for a fresh accepted result. No manual device ID exchange or MCP setup is needed.
