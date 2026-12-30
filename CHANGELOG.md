@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document [planned Linux and Docker intrusion detection](https://github.com/shady-labs/downbad-agent/issues/17) and the checks required before a pilot. This changes no agent behavior.
+
 - Add signed automatic Linux probe worker updates with separate architecture-bound manifests, daily checks, local opt-in/out, cache verification and process rollback. Add independent downloaded-bundle verification without private signing material. Keep existing manual installations opted out until locally enabled; preserve Windows and monitoring-agent release channels.
 
 - Add Linux x64/ARM64 Delhi trials and explicitly approved systemd user services, interactive SSH pairing and reviewed source-build packaging. Preserve signed jobs, consent, identity and budget rules; Linux updates are manual.

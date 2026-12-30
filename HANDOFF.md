@@ -1,5 +1,12 @@
 # pninefive agent handoff
 
+## Planned Sprint 5.5 detection · 30 Dec 2026 UTC
+
+[Agent #17](https://github.com/shady-labs/downbad-agent/issues/17) starts with Linux and Docker. Follow the [shared roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md) and coordinate with [private dashboard #54](https://github.com/shady-labs/downbad-interface/issues/54). This is planning only. No release, collection or new privileges are authorized.
+
+- API owners define [source consent, allowed fields and deletion](https://github.com/shady-labs/downbad-infra/issues/198) first. Agent maintainers then implement [opt-in controls](https://github.com/shady-labs/downbad-agent/issues/11) and bounded [host](https://github.com/shady-labs/downbad-agent/issues/12) and [container](https://github.com/shady-labs/downbad-agent/issues/13) summaries. Distinguish a captured event from a snapshot difference and a collection gap.
+- Before a limited pilot, the release owner and independent security reviewer must verify [#201](https://github.com/shady-labs/downbad-infra/issues/201) on disposable hosts. Tests for resource overhead, ordinary report cadence, denied permissions, opt-out, deletion and rollback are pending. Keep any binary release subject to separate approval.
+
 ## Linux signed probe updates · 30 Dec 2026
 
 Adds a fixed Linux supervisor with architecture-bound signed worker manifests, a separate `probe-linux-v*` feed, daily reserved checks, local `updates-on`/`updates-off`, cache re-verification and rollback after failed activation or later restart. Existing manual installs stay opted out until a local upgrade and explicit enable. Identity and budget files are untouched by replacement. The Windows channel and stable VERSION remain unchanged.
