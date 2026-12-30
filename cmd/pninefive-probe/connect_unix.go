@@ -1,4 +1,4 @@
-//go:build darwin || linux
+//go:build darwin
 
 package main
 
@@ -10,3 +10,6 @@ func showFailure(error)        {}
 
 func hostCommand([]string) (bool, error) { return false, nil }
 func offerService(*os.Root) error        { return errDesktop }
+
+func headlessInteractive() bool    { return false }
+func headlessPairing(string) error { return errDesktop }

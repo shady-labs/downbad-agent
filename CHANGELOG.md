@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Linux x64/ARM64 Delhi trials and explicitly approved systemd user services, interactive SSH pairing and reviewed source-build packaging. Preserve signed jobs, consent, identity and budget rules; Linux updates are manual.
+
 - Separate browser approval from installation and update commands from rollback. Reuse origin, token and maintenance window checks. Cover automatic update deferral during staging and manual retries after rollback.
 
 - Split target validation and hosted installation tests from ordinary enrollment. Document fast and focused checks, require named passes for hosted rehearsals and include Go module changes in Windows probe CI.

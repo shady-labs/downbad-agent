@@ -2,7 +2,7 @@
 
 [Volunteer instructions](probe-release.md) · [Pilot scope](https://github.com/shady-labs/downbad-interface/issues/132) · [Worker #50](https://github.com/shady-labs/downbad-agent/issues/50)
 
-Only the invited Windows x64 host is in scope. Run the signed executable as a standard user. Neither path needs an open port, Docker, workspace account or MCP. Only an explicitly accepted ongoing invitation permits service installation. Never provide administrator or cloud credentials. The packet source IP is visible to the service and network providers. The current consent notice controls retention and access. Decline if these arrangements do not work for you.
+Invited Windows x64 and Linux x64/ARM64 hosts can run a foreground trial. Windows x64 and Linux support explicitly accepted ongoing hosting, with separate local installation decisions. Run the verified Windows release or coordinator-reviewed Linux build as a standard user. Neither path needs an open port, Docker, workspace account or MCP. Only an explicitly accepted ongoing invitation permits service installation. Never provide administrator or cloud credentials. The packet source IP is visible to the service and network providers. The current consent notice controls retention and access. Decline if these arrangements do not work for you.
 
 ## Guided setup
 
@@ -12,7 +12,27 @@ In the new tab, compare all eight characters with the program on this PC. They a
 
 During a trial keep the program open. Ctrl+C stops it. If the wrong browser profile opens, stop the program and use the default browser profile where the invite was accepted. Relaunch within the invitation window. A failed attempt does not reset usage or create a new identity. If the invite has expired or is inaccessible, ask the coordinator for a replacement. Never forward the link or share the match code. When returning during an active trial, launch the same verified probe again. The existing identity remains paired. Use the pilot page to review activity or withdraw.
 
-## Ongoing hosting
+## Linux setup
+
+Select Linux x64 or Linux ARM64 on the pilot page, even if your browser is on another computer. A trial stays in the foreground with a local 24-hour maximum. For an ongoing invitation, a fresh signed mode response and the local terminal answer `yes` install a systemd user service. No root access or automatic downloads. Trials keep their original cutoff across restarts; ongoing services renew the same 288-check/128 MiB daily budget while preserving cadence and quiet hours.
+
+Use a coordinator-reviewed source checkout with the Go version in go.mod. Run `bash scripts/build-probe.sh /tmp/pninefive-probe linux` from the repo root with a fresh output directory. It embeds the fixed coordinator public key and outputs `pninefive-probe-linux-amd64`, `pninefive-probe-linux-arm64` and `SHA256SUMS`. This is a source build, not a published signed release. Transfer the matching binary and checksums over your trusted channel and independently compare the checksum before launching. `uname -m` reports `x86_64` for amd64 or `aarch64` for arm64. No root access is needed.
+
+On the Linux computer, run `sha256sum -c SHA256SUMS` with both binaries present (or verify the matching line if only one was transferred), then `chmod 700 ./pninefive-probe-linux-amd64`. Use the arm64 filename on ARM64. After accepting the invitation in your trusted browser:
+
+```sh
+./pninefive-probe-linux-amd64 connect --headless
+```
+
+Both stdin and stdout must be terminals. This explicit mode supports SSH with a PTY, for example `ssh -t legion`. Open the displayed fixed pninefive.xyz address in the browser where you accepted the invitation. Match all eight characters against your own authenticated terminal and confirm that computer. Never pipe, record or share pairing output. The locator is public lookup material, expires with the pairing attempt and cannot authorize a device without browser consent and signed proof. No private key or request nonce is displayed. A local desktop can use `connect` to launch `xdg-open` instead.
+
+The identity lives in `$XDG_CONFIG_HOME/pninefive-delhi-probe` or `~/.config/pninefive-delhi-probe`, in owner-only files and a private directory. Unlike Windows DPAPI, Linux file contents are not encrypted at rest; protect the user account and disk. Use `status`, `pause`, `resume`, `quiet`, `limit`, `remove` and `run` with the same executable. After pairing, `run` resumes polling with the existing identity. Ctrl+C stops it. Withdrawal still requires server-side revoke/delete separately. For ongoing hosting, the service copies the reviewed worker into the private configuration directory, writes `pninefive-delhi-probe.service` under your systemd user configuration and enables it. Installation verifies a fresh device-bound coordinator statement and preserves the existing identity. A failed install removes its new files and preserves identity. Existing unrelated units are never overwritten. Service startup verifies a fresh signed ongoing grant before polling for measurements; paused or revoked identities cannot restart checks. The unit uses NoNewPrivileges, a read-only home/system view and write access only to its private state directory.
+
+The service runs while the systemd user manager is active. Boot without login requires independently configured lingering (`loginctl enable-linger USER`) and may need administrator approval. No system-wide unit or root account is used. `status`, `pause`, `resume` and `remove` control the existing user service. Pause survives reboot. Removal disables and stops the unit before erasing its local worker and identity; server-side deletion remains separate. Do not confuse a running process with an accepted measurement.
+
+Linux updates are manual. Pause the service, verify a new coordinator-reviewed build, replace `probe-worker` in the private state directory with mode 0700, then resume. Keep the identity and budget files. Do not enable the Windows updater or reuse its signed update manifest. Public signed Linux distribution requires a separate reviewed release; it is not part of this source-build rollout.
+
+## Windows ongoing hosting
 
 An administrator can choose **Skip trial** when issuing a private invitation or **Offer ongoing hosting** during a trial. Check the mode in the browser. Declining an offer keeps the current trial cutoff. To continue, accept the ongoing terms on the paired PC. Only a fresh signed response for this device can unlock the installation prompt. Open the verified v0.3.0 program again if necessary. Approve installation and the Windows prompt with the same Windows account. Do not run the initial download elevated.
 
@@ -59,4 +79,4 @@ The [manual probe workflow](../.github/workflows/probe.yml) signs only an approv
 
 The synthetic tests cover signed pairing, code display, browser failure, wrong responses, withdrawal, five-minute expiration, retries, offline identity creation, reopening without rotation, local pause, removal alongside unrelated state, signature and policy checks, clock and budget limits, disconnects, stale and rejected jobs, a redirect, oversize body and local cancellation. `TestFixtureAPI` is an optional disposable loopback exchange using synthetic Ed25519 keys and an in-memory measurement. No volunteer traffic is generated by tests.
 
-A macOS ARM64 rehearsal measured about 9.7 MiB peak RSS for the offline status command and 10.2 MiB for a test process with one synthetic success. Both used less than the 0.01-second CPU display resolution. These are development measurements. Confirm idle and active CPU, memory, transfer size and removal on the consenting Windows host before any further rollout. Linux, macOS and Windows ARM64 builds are for development only.
+A macOS ARM64 rehearsal measured about 9.7 MiB peak RSS for the offline status command and 10.2 MiB for a test process with one synthetic success. Both used less than the 0.01-second CPU display resolution. These are development measurements. Confirm idle and active CPU, memory, transfer size and removal on the consenting Windows host before any further rollout. macOS and Windows ARM64 builds are for development only. Linux x64 and ARM64 use the reviewed source-build procedure above; no signed Linux release or automatic updater is published.

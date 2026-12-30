@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var usage = errors.New("usage: pninefive-probe connect | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove")
+var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove")
 
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, err)
@@ -47,11 +47,12 @@ func command(ctx context.Context, base string, args []string) error {
 	if len(args) == 0 {
 		args = []string{"connect"}
 	}
-	if len(args) > 1 && args[0] != "quiet" && args[0] != "limit" {
+	headless := len(args) == 2 && args[0] == "connect" && args[1] == "--headless"
+	if len(args) > 1 && !headless && args[0] != "quiet" && args[0] != "limit" {
 		return usage
 	}
 	action := args[0]
-	if action == "connect" && !interactive() {
+	if action == "connect" && ((!headless && !interactive()) || (headless && !headlessInteractive())) {
 		return errDesktop
 	}
 	root, err := openStore(base, action == "init" || action == "connect")
@@ -81,12 +82,16 @@ func command(ctx context.Context, base string, args []string) error {
 			return err
 		}
 		if action == "connect" {
-			return run(ctx, root, &s, true)
+			open := openPairing
+			if headless {
+				open = headlessPairing
+			}
+			return run(ctx, root, &s, open)
 		}
 		_, id := s.identity()
 		fmt.Println("pninefive Delhi · public device ID")
 		fmt.Println(id)
-		fmt.Println("For older device-bound invitations only. For guided setup, double-click the verified probe.")
+		fmt.Println("For older device-bound invitations only. For guided setup, use connect (Linux SSH: connect --headless).")
 		return nil
 	case "remove":
 		if err := remove(root); err != nil {
@@ -132,7 +137,7 @@ func command(ctx context.Context, base string, args []string) error {
 		}
 		s.LimitMiB = mib
 	case "run":
-		return run(ctx, root, &s, false)
+		return run(ctx, root, &s, nil)
 	default:
 		return usage
 	}
@@ -189,7 +194,7 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 
 var probeClient = client
 
-func run(parent context.Context, root *os.Root, s *state, connect bool) error {
+func run(parent context.Context, root *os.Root, s *state, open func(string) error) error {
 	pin := decode(coordinatorKey, ed25519.PublicKeySize)
 	if pin == nil {
 		return errors.New("missing approved publisher configuration")
@@ -223,9 +228,9 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 	} else {
 		fmt.Println("pninefive · New Delhi    |    Keep this window open. Press Ctrl+C to stop.")
 	}
-	if connect {
+	if open != nil {
 		fmt.Println("Checking your invitation…")
-		if err := w.pair(ctx, root, s, openPairing, os.Stdout); err != nil {
+		if err := w.pair(ctx, root, s, open, os.Stdout); err != nil {
 			if ctx.Err() != nil {
 				return nil
 			}
@@ -250,7 +255,7 @@ func run(parent context.Context, root *os.Root, s *state, connect bool) error {
 			delay = 30 * time.Second
 			continue
 		}
-		if connect && !now.Before(nextMode) {
+		if open != nil && !now.Before(nextMode) {
 			ongoing, err := w.checkHosting(ctx, root, s)
 			if ongoing {
 				return offerService(root)

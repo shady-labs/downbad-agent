@@ -102,7 +102,7 @@ func runChild(dir string) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go func() { _, _ = io.Copy(io.Discard, os.Stdin); cancel() }()
-	err = run(ctx, root, &s, false)
+	err = run(ctx, root, &s, nil)
 	if err == errStopped || s.Ended {
 		return nil
 	}

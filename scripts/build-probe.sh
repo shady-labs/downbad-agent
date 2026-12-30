@@ -6,14 +6,24 @@ pin=$(cat cmd/pninefive-probe/coordinator.pub)
 releasePin=$(go run ./cmd/probe-release -public)
 [[ $releasePin =~ ^[a-zA-Z0-9+/]{43}=$ ]]
 mkdir -p "$out"
-asset=pninefive-probe-windows-amd64.exe
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false \
-  -ldflags="-s -w -buildid= -X main.coordinatorKey=$pin -X main.probeReleaseKey=$releasePin" -o "$out/$asset" ./cmd/pninefive-probe
+case ${2:-windows} in
+  windows) targets=(windows-amd64) ;;
+  linux) targets=(linux-amd64 linux-arm64) ;;
+  *) echo 'usage: build-probe.sh OUTPUT [windows|linux]' >&2; exit 1 ;;
+esac
+assets=()
+for target in "${targets[@]}"; do
+  asset=pninefive-probe-$target
+  [[ $target != windows-* ]] || asset=$asset.exe
+  assets+=("$asset")
+  GOOS=${target%-*} GOARCH=${target#*-} CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false \
+    -ldflags="-s -w -buildid= -X main.coordinatorKey=$pin -X main.probeReleaseKey=$releasePin" -o "$out/$asset" ./cmd/pninefive-probe
+done
 cd "$out"
 if command -v sha256sum >/dev/null; then
-  sha256sum "$asset" > SHA256SUMS
+  sha256sum "${assets[@]}" > SHA256SUMS
   sha256sum -c SHA256SUMS
 else
-  shasum -a 256 "$asset" > SHA256SUMS
+  shasum -a 256 "${assets[@]}" > SHA256SUMS
   shasum -a 256 -c SHA256SUMS
 fi
