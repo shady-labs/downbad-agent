@@ -19,11 +19,11 @@ const (
 )
 
 var (
-	errDesktop     = errors.New("Use an interactive terminal on the invited computer. For Linux over SSH use connect --headless; keep input and output attached to the terminal.")
+	errDesktop     = errors.New("Use an interactive terminal on the invited computer. Over SSH on Linux or macOS use connect --headless with input and output attached to the terminal.")
 	errBrowser     = errors.New("Could not open your default browser. Check its settings, reopen the invitation there, then launch the probe again.")
 	errPairTimeout = errors.New("Pairing timed out. Review the invitation in your default browser and relaunch the probe.")
 	errPairStopped = errors.New("Pairing unavailable. Check the invitation and consent on the pilot page. Ask the coordinator if the invitation expired.")
-	errPairNetwork = errors.New("Could not confirm the connection. Check the pilot page, your internet connection and the PC clock before retrying.")
+	errPairNetwork = errors.New("Could not confirm the connection. Check the pilot page, your internet connection and the computer clock before retrying.")
 )
 
 // Only the public lookup value crosses the browser boundary. The request

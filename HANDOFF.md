@@ -1,5 +1,13 @@
 # pninefive agent handoff
 
+## Delhi probe build matrix · 1 Jan 2027 UTC
+
+[Agent #64](https://github.com/shady-labs/downbad-agent/issues/64) now covers five builds across Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. Linux and macOS offer paired-user customer-scope review. macOS supports a foreground trial or an approved login agent with manual verified upgrades. The platform build script produces one checksum file and CI compares independent builds. The monitoring agent version and existing updater feeds are unchanged.
+
+- The operator keeps customer dispatch off. Pairing still stays with the same device and account. A host must explicitly review expanded scope. [Matched measurements and host acceptance](https://github.com/shady-labs/downbad-infra/issues/209) remain rollout gates.
+- Maintainers prepare new immutable releases only after publication approval and protected review. Verify all binaries and their signed release assets, then update the Delhi guide downloads and platform-specific instructions. Current published builds remain the download defaults until verification. A macOS login agent is active only within the user session. Use `pause` before replacing the worker with an independently verified build.
+- Local vet, race tests and release-plan checks passed on Apple silicon. Linux probe suites passed for x64 and ARM64 in disconnected disposable containers. Two clean packages matched all five checksums. The macOS lifecycle fixture mocks launchctl and validates the plist with plutil. Live Mac login-service installation is still pending. The real volunteer's CPU, bandwidth, stop and removal evidence stays on the pilot validation issue.
+
 ## New Delhi customer beta · 1 Jan 2027 UTC
 
 [Agent #64](https://github.com/shady-labs/downbad-agent/issues/64) adds a

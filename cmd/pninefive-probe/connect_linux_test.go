@@ -37,3 +37,16 @@ func TestLinuxPairingLink(t *testing.T) {
 		}
 	}
 }
+
+func TestLinuxCustomerReviewRefusesRedirection(t *testing.T) {
+	if customerReviewInteractive() {
+		t.Skip("requires redirected test input/output")
+	}
+	dir := t.TempDir()
+	if err := command(t.Context(), dir, []string{"review-customer-scope"}); err == nil || err == errLocal {
+		t.Fatalf("customer review did not reject redirected output before loading identity: %v", err)
+	}
+	if err := openCustomerReview(strings.Repeat("A", 43)); err != errDesktop {
+		t.Fatalf("review URL was not withheld from redirected output: %v", err)
+	}
+}

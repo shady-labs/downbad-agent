@@ -323,14 +323,31 @@ func TestReviewClaimBoundToPairedHost(t *testing.T) {
 	}
 }
 
-func TestCustomerReviewWindowsOnly(t *testing.T) {
-	if customerBetaSupported != (runtime.GOOS == "windows" && runtime.GOARCH == "amd64") {
-		t.Fatal("the customer beta must only advertise Windows capability")
+func TestCustomerReviewPlatformCapability(t *testing.T) {
+	unixDesktop := runtime.GOOS == "linux" || runtime.GOOS == "darwin"
+	supported := (runtime.GOOS == "windows" && runtime.GOARCH == "amd64") ||
+		(unixDesktop && (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64"))
+	if customerBetaSupported != supported {
+		t.Fatalf("unexpected customer capability for %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 	if !customerBetaSupported {
 		err := command(context.Background(), t.TempDir(), []string{"review-customer-scope"})
-		if err == nil || !strings.Contains(err.Error(), "paired Windows PC") {
+		if err == nil || !strings.Contains(err.Error(), "unavailable for this operating system or architecture") {
 			t.Fatalf("unsupported platform tried to load or open a customer review: %v", err)
 		}
+	}
+}
+
+func TestCustomerReviewLinkUsesFixedFragment(t *testing.T) {
+	var output bytes.Buffer
+	if err := writeCustomerReviewLink(&output, "?secret=bad"); err == nil || output.Len() != 0 {
+		t.Fatalf("invalid review claim was printed: %v", err)
+	}
+	claim := b64.EncodeToString(make([]byte, 32))
+	if err := writeCustomerReviewLink(&output, claim); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(output.String(), reviewPage+claim+"\n") {
+		t.Fatal("review link is missing its fixed fragment")
 	}
 }

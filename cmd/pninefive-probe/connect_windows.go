@@ -16,8 +16,9 @@ func interactive() bool {
 		windows.GetConsoleMode(windows.Handle(os.Stdin.Fd()), &mode) == nil
 }
 
-// The shell receives only the fixed pilot page and generated public locator.
-// No external command or shell expansion.
+func customerReviewInteractive() bool { return interactive() }
+
+// Open a fixed pilot page through the native shell API without command arguments.
 func openPairing(locator string) error {
 	return openPilotPage(pairPage, locator)
 }

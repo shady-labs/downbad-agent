@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
+# Build reproducible community probe binaries and SHA256SUMS from the repo root.
 set -euo pipefail
 out=${1:-dist-probe}
+case ${2:-windows} in
+  windows) targets=(windows-amd64) ;;
+  linux) targets=(linux-amd64 linux-arm64) ;;
+  macos) targets=(darwin-amd64 darwin-arm64) ;;
+  all) targets=(windows-amd64 linux-amd64 linux-arm64 darwin-amd64 darwin-arm64) ;;
+  *) echo 'usage: build-probe.sh OUTPUT [windows|linux|macos|all]' >&2; exit 1 ;;
+esac
 pin=$(cat cmd/pninefive-probe/coordinator.pub)
 [[ $pin =~ ^[a-zA-Z0-9_-]{43}$ ]]
 releasePin=$(go run ./cmd/probe-release -public)
 [[ $releasePin =~ ^[a-zA-Z0-9+/]{43}=$ ]]
 mkdir -p "$out"
-case ${2:-windows} in
-  windows) targets=(windows-amd64) ;;
-  linux) targets=(linux-amd64 linux-arm64) ;;
-  *) echo 'usage: build-probe.sh OUTPUT [windows|linux]' >&2; exit 1 ;;
-esac
 assets=()
 for target in "${targets[@]}"; do
   asset=pninefive-probe-$target
