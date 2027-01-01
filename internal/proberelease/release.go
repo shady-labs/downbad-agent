@@ -16,7 +16,7 @@ import (
 const (
 	Binary    = "pninefive-probe-windows-amd64.exe"
 	Manifest  = "probe-update.txt"
-	Current   = "probe-v0.3.0"
+	Current   = "probe-v0.4.0"
 	PublicKey = "NGtk7y4nPrziWr48Qk5ur/PPiY+gLv2p1xixeSMsLLs="
 	domain    = "pninefive-probe/windows-amd64/v1\n"
 )
@@ -81,7 +81,7 @@ func Matches(digest string, data []byte) bool {
 
 // Linux uses a distinct tag feed and architecture-bound signatures. Windows
 // clients never discover Linux-only tags or accept their manifests.
-const LinuxCurrent = "probe-linux-v0.1.0"
+const LinuxCurrent = "probe-linux-v0.2.0"
 
 var linuxVersion = regexp.MustCompile(`^probe-linux-v(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})\.(0|[1-9][0-9]{0,7})$`)
 

@@ -1,6 +1,6 @@
-# pninefive Delhi Linux probe v0.1.0
+# pninefive Delhi Linux probe v0.2.0
 
-Invite-only Linux x64 and ARM64 release. The Windows probe and monitoring agent use separate releases. This program checks only the fixed pninefive health endpoint after browser consent and signed device pairing.
+Invite-only Linux x64 and ARM64 release. The Windows probe and monitoring agent use separate releases. This rollout continues the fixed pninefive health endpoint after browser consent and signed device pairing. Customer dispatch stays off.
 
 Download the binary for your architecture (`uname -m`: x86_64 → amd64, aarch64 → arm64), its matching `.sigstore.json` bundle and `SHA256SUMS`. Verify the binary before running it, using a trusted Cosign v3 installation:
 

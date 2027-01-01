@@ -50,6 +50,13 @@ jobs:
         run: |
           go vet ./cmd/pninefive-probe
           go test -race -count=1 ./cmd/pninefive-probe
+      - name: Install, verify and remove the probe with real launchd on the disposable runner
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          P95_DISPOSABLE_MACOS: '1'
+        run: |
+          go test -v -count=1 -run '^TestHostedDarwinProbe$' ./cmd/pninefive-probe | tee "$RUNNER_TEMP/delhi-probe-launchd.log"
+          grep -q '^--- PASS: TestHostedDarwinProbe ' "$RUNNER_TEMP/delhi-probe-launchd.log"
   package:
     runs-on: ubuntu-latest
     timeout-minutes: 10
