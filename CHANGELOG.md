@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document public Community Probes enrollment using the existing signed worker. Public grants cover first-party pninefive health checks and keep the original Delhi pairing available.
+
 - Publish the signed Windows v0.4.0, Linux v0.2.0 and macOS v0.1.0 Delhi probe prereleases. The macOS gate checks installation, a synthetic first-party result, pause, replacement, resume and removal through launchd.
 
 - Build the Delhi probe for Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. Add a macOS login agent and enable paired-device scope review on Linux and macOS. Preserve the existing Windows and Linux releases and update feeds.

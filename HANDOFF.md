@@ -1,5 +1,13 @@
 # pninefive agent handoff
 
+## Community Probes applications · 1 Jan 2027 UTC
+
+[Community Probes #132](https://github.com/shady-labs/downbad-interface/issues/132) reuses the existing signed Windows v0.4.0, Linux v0.2.0 and macOS v0.1.0 downloads. The API owns account applications, matching, review and signed grants. The web app owns the approval and status screens. The existing worker opens the fixed Delhi pairing address, and the web app routes public applications while preserving private invitations.
+
+- Keep the trial in the foreground. Its local clock starts at the first pairing attempt. Ongoing hosting needs a reviewed, device-bound signed grant and a separate installation decision on the host. Existing update feeds and customer dispatch stay as configured. Public applications get only the first-party health check.
+- No new binary, tag or updater change in this PR. Five release hashes and workflow signatures reverified against the now-published assets. Local race tests passed for signed pairing, hosting mode, job validation, connectivity limits and beta rollback, plus a synthetic pending-to-approved first-party worker exchange. No new native service install was exercised.
+- The rollout owner verifies the API and web deploys. Keep public intake closed pending [matched measurements #164](https://github.com/shady-labs/downbad-infra/issues/164) and [limited cohort safeguards #165](https://github.com/shady-labs/downbad-infra/issues/165). Keep [customer dispatch #209](https://github.com/shady-labs/downbad-infra/issues/209) off.
+
 ## Signed Delhi probe releases · 1 Jan 2027 UTC
 
 The protected workflows published five binaries from `4499b0a` for [agent #64](https://github.com/shady-labs/downbad-agent/issues/64). The signed update manifests for Windows and Linux verified with the pinned publisher key. All five binaries matched an independent rebuild and their workflow signatures and checksums verified. [Windows v0.4.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-v0.4.0) · [Linux v0.2.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-linux-v0.2.0) · [macOS v0.1.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-macos-v0.1.0)
