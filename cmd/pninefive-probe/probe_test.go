@@ -32,12 +32,12 @@ func sign(t *testing.T, j job, k ed25519.PrivateKey) string {
 }
 func assignment(w worker) job {
 	t := time.Now().Unix()
-	return job{1, "job", w.device, b64.EncodeToString(make([]byte, 16)), "p95-health", t, t + 45, "delhi-1"}
+	return job{1, "job", w.device, b64.EncodeToString(make([]byte, 16)), "p95-health", t, t + 45, "delhi-1", ""}
 }
 func newWorker(s state) (worker, ed25519.PrivateKey) {
 	key, pub := s.identity()
 	coordinator := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{3}, 32))
-	return worker{pub, key, coordinator.Public().(ed25519.PublicKey), client()}, coordinator
+	return worker{device: pub, key: key, pin: coordinator.Public().(ed25519.PublicKey), client: client()}, coordinator
 }
 func TestSignedJob(t *testing.T) {
 	w, signer := newWorker(state{Seed: make([]byte, 32)})

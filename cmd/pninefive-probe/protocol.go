@@ -23,6 +23,7 @@ var b64 = base64.RawURLEncoding.Strict()
 var errJob = errors.New("invalid assignment")
 var errStopped = errors.New("access unavailable or ended")
 var errExchange = errors.New("exchange not accepted")
+var errBetaUnavailable = errors.New("customer checks unavailable on this server")
 
 // This public pin is provided when building the independently signed worker.
 // An unpinned development build cannot contact the service.
@@ -51,20 +52,22 @@ type job struct {
 	Issued  int64  `json:"issued"`
 	Expires int64  `json:"expires"`
 	Policy  string `json:"policy"`
+	Scope   string `json:"scope,omitempty"`
 }
 
 type result struct {
-	Version     int    `json:"v"`
-	Type        string `json:"type"`
-	Device      string `json:"device"`
-	ID          string `json:"id"`
-	At          int64  `json:"at"`
-	Status      int    `json:"status"`
-	First       int64  `json:"firstMs"`
-	Total       int64  `json:"totalMs"`
-	Error       string `json:"error"`
-	ReservedKiB int    `json:"reservedKiB,omitempty"`
-	LimitMiB    int    `json:"limitMiB,omitempty"`
+	Version     int            `json:"v"`
+	Type        string         `json:"type"`
+	Device      string         `json:"device"`
+	ID          string         `json:"id"`
+	At          int64          `json:"at"`
+	Status      int            `json:"status"`
+	First       int64          `json:"firstMs"`
+	Total       int64          `json:"totalMs"`
+	Error       string         `json:"error"`
+	ReservedKiB int            `json:"reservedKiB,omitempty"`
+	LimitMiB    int            `json:"limitMiB,omitempty"`
+	Facts       *customerFacts `json:"facts,omitempty"`
 }
 
 func decode(s string, n int) []byte {
@@ -82,10 +85,11 @@ func strictJSON(b []byte, out any) bool {
 }
 
 type worker struct {
-	device string
-	key    ed25519.PrivateKey
-	pin    ed25519.PublicKey
-	client *http.Client
+	device       string
+	key          ed25519.PrivateKey
+	pin          ed25519.PublicKey
+	client       *http.Client
+	customerBeta bool
 }
 
 func (w worker) verify(b []byte, now int64) (job, error) {
@@ -98,10 +102,20 @@ func (w worker) verify(b []byte, now int64) (job, error) {
 	if err != nil || !ed25519.Verify(w.pin, raw, decode(e.Signature, 64)) || !strictJSON(raw, &j) {
 		return job{}, errJob
 	}
-	if j.Version != 1 || j.Type != "job" || j.Device != w.device || j.Policy != "delhi-1" || j.Target != "p95-health" || decode(j.ID, 16) == nil || j.Issued > now || j.Issued <= now-45 || j.Expires != j.Issued+45 || now >= j.Expires {
+	if j.Type != "job" || j.Device != w.device || decode(j.ID, 16) == nil || j.Issued > now || j.Issued <= now-45 || j.Expires != j.Issued+45 || now >= j.Expires {
 		return job{}, errJob
 	}
-	return j, nil
+	switch j.Version {
+	case 1:
+		if j.Policy == "delhi-1" && j.Target == "p95-health" && j.Scope == "" {
+			return j, nil
+		}
+	case 2:
+		if j.Policy == "delhi-customer-1" && decode(j.Scope, 32) != nil && approvedCustomerHost(j.Target) != "" {
+			return j, nil
+		}
+	}
+	return job{}, errJob
 }
 
 func (w worker) post(ctx context.Context, path string, payload any) ([]byte, error) {
@@ -127,9 +141,16 @@ func (w worker) post(ctx context.Context, path string, payload any) ([]byte, err
 	case 204:
 		return nil, nil
 	case 403, 404, 410:
+		if path == "beta-result" {
+			// A withdrawn customer grant or API rollback must not end the pairing.
+			return nil, errExchange
+		}
+		if path == "beta-poll" && res.StatusCode == 404 {
+			return nil, errBetaUnavailable
+		}
 		return nil, errStopped
 	case 200:
-		if path == "poll" || path == "pair" || path == "mode" {
+		if path == "poll" || path == "pair" || path == "mode" || path == "beta-poll" || path == "beta-review" {
 			b, err := bounded(res.Body)
 			if err == nil && len(b) > 0 {
 				return b, nil
@@ -139,14 +160,22 @@ func (w worker) post(ctx context.Context, path string, payload any) ([]byte, err
 	return nil, errExchange
 }
 
-func (w worker) assignment(ctx context.Context) (job, error) {
+func (w worker) assignment(ctx context.Context, beta bool) (job, error) {
+	path, version := "poll", 1
+	if beta {
+		path, version = "beta-poll", 2
+	}
 	nonce := make([]byte, 16)
 	rand.Read(nonce)
-	b, err := w.post(ctx, "poll", poll{1, "poll", w.device, time.Now().Unix(), b64.EncodeToString(nonce)})
+	b, err := w.post(ctx, path, poll{version, path, w.device, time.Now().Unix(), b64.EncodeToString(nonce)})
 	if err != nil || b == nil {
 		return job{}, err
 	}
-	return w.verify(b, time.Now().Unix())
+	j, err := w.verify(b, time.Now().Unix())
+	if !beta && j.Version == 2 {
+		return job{}, errJob
+	}
+	return j, err
 }
 
 func classify(err error) string {
@@ -170,14 +199,30 @@ func classify(err error) string {
 }
 
 func (w worker) measure(ctx context.Context, j job) result {
+	if j.Version == 2 {
+		return w.measureCustomer(ctx, j)
+	}
+	sample := result{Version: 1, Type: "result", Device: w.device, ID: j.ID}
+	return measureRequest(ctx, w.client, health, sample, nil)
+}
+
+func measureRequest(ctx context.Context, client *http.Client, target string, sample result, facts func(*http.Response) *customerFacts) result {
 	start := time.Now()
-	sample := result{Version: 1, Type: "result", Device: w.device, ID: j.ID, At: start.Unix()}
+	sample.At = start.Unix()
 	var first atomic.Int64
 	trace := &httptrace.ClientTrace{GotFirstResponseByte: func() { first.Store(time.Since(start).Milliseconds()) }}
-	req, _ := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodGet, health, nil)
-	res, err := w.client.Do(req)
+	req, err := http.NewRequestWithContext(httptrace.WithClientTrace(ctx, trace), http.MethodGet, target, nil)
+	if err != nil {
+		sample.Error = "policy"
+		return sample
+	}
+	res, err := client.Do(req)
 	if err == nil {
-		_, err = bounded(res.Body)
+		if facts == nil {
+			_, err = bounded(res.Body)
+		} else if res.StatusCode >= 100 && res.StatusCode <= 599 {
+			sample.Facts = facts(res)
+		}
 		res.Body.Close()
 	}
 	sample.Total = time.Since(start).Milliseconds()

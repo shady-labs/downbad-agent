@@ -370,6 +370,8 @@ func serviceStatus() (exists, running bool, err error) {
 func hostCommand(args []string) (bool, error) {
 	if len(args) == 1 {
 		switch args[0] {
+		case "review-customer-scope":
+			return false, nil // handled in the original unprivileged user profile
 		case "service", "worker":
 			if !serviceToken() {
 				return true, errControl

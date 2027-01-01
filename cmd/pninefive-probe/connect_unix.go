@@ -13,3 +13,7 @@ func offerService(*os.Root) error        { return errDesktop }
 
 func headlessInteractive() bool    { return false }
 func headlessPairing(string) error { return errDesktop }
+
+const customerBetaSupported = false
+
+func openCustomerReview(string) error { return errDesktop }

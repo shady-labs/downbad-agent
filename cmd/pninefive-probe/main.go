@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove | updates-on | updates-off")
+var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove | updates-on | updates-off | review-customer-scope")
 
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, err)
@@ -55,11 +55,30 @@ func command(ctx context.Context, base string, args []string) error {
 	if action == "connect" && ((!headless && !interactive()) || (headless && !headlessInteractive())) {
 		return errDesktop
 	}
+	if action == "review-customer-scope" {
+		if !customerBetaSupported {
+			return errors.New("Customer-scope review is available on the paired Windows PC.")
+		}
+		if !interactive() {
+			return errors.New("Open a terminal in the original paired Windows account to review customer checks.")
+		}
+	}
 	root, err := openStore(base, action == "init" || action == "connect")
 	if err != nil {
 		return err
 	}
 	defer root.Close()
+	if action == "review-customer-scope" {
+		// Use the paired user's original identity without stopping the service,
+		// changing pairing state or borrowing the service's private files.
+		s, err := load(root)
+		if err != nil {
+			return err
+		}
+		key, device := s.identity()
+		w := worker{device: device, key: key, pin: decode(coordinatorKey, ed25519.PublicKeySize), client: probeClient()}
+		return w.reviewCustomerScope(ctx, openCustomerReview)
+	}
 	if action == "pause" {
 		f, err := root.OpenFile(pauseMarker, os.O_CREATE|os.O_WRONLY, 0600)
 		if err != nil || f.Close() != nil {
@@ -152,7 +171,26 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 	if err := s.save(root); err != nil {
 		return err
 	}
-	j, err := w.assignment(ctx)
+	j, err := w.assignment(ctx, w.customerBeta)
+	if err == errBetaUnavailable {
+		// An older API has no beta route. Charge the extra connection
+		// before polling the first-party route with the same identity.
+		now := time.Now()
+		if ctx.Err() != nil || paused(root) {
+			return errPaused
+		}
+		if err = s.active(now); err != nil {
+			return err
+		}
+		if s.Reserved+maxWireBytes > s.LimitMiB<<20 {
+			return errLimit
+		}
+		s.Reserved += maxWireBytes
+		if err = s.save(root); err != nil {
+			return err
+		}
+		j, err = w.assignment(ctx, false)
+	}
 	if err != nil || j.ID == "" {
 		return err
 	}
@@ -181,7 +219,7 @@ func (w worker) step(ctx context.Context, root *os.Root, s *state) error {
 		err = errJob
 	default:
 		r.ReservedKiB, r.LimitMiB = s.Reserved>>10, s.LimitMiB
-		_, err = w.post(ctx, "result", r)
+		_, err = w.post(ctx, r.Type, r)
 	}
 	h := history{r.At, r.Status, r.Total, r.Error, err == nil}
 	s.Recent = append([]history{h}, s.Recent[:min(len(s.Recent), 5)]...)
@@ -200,7 +238,7 @@ func run(parent context.Context, root *os.Root, s *state, open func(string) erro
 		return errors.New("missing approved publisher configuration")
 	}
 	key, device := s.identity()
-	w := worker{device, key, pin, probeClient()}
+	w := worker{device: device, key: key, pin: pin, client: probeClient(), customerBeta: customerBetaSupported && s.background}
 	if paused(root) {
 		return errPaused
 	}

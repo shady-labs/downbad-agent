@@ -73,10 +73,45 @@ The trial ends at the agreed stop time, with a local maximum of 24 hours from th
 
 - Each guided connection uses an in-memory 16-byte random nonce. The worker signs `pair` requests with the local identity and sends them by HTTPS POST at most once every five seconds for up to five minutes. Both reservations and retry spacing survive restart. The browser receives a public lookup hash in the fragment of a fixed page. Private keys, signatures, nonces and invitation credentials never pass to the browser from the worker. Pairing requires the consenting browser session and matching signed device. Only a signed assignment authorizes a measurement.
 
-- Measurement traffic uses outbound HTTPS to pninefive.xyz only. No proxy settings, redirects, custom target, inbound listener or remote commands. Every connection checks all DNS answers before dialing a pinned public address with the original TLS hostname. The host OS and its trusted root store are part of the trust boundary.
+- First-party measurements and coordinator requests use outbound HTTPS to pninefive.xyz. There are no proxy settings, redirects, inbound listeners or remote commands. Every connection checks all DNS answers before dialing a pinned public address with the original TLS hostname. The host OS and its trusted root store are part of the trust boundary.
 - The signed poll includes the public device ID, timestamp, version and random nonce. Only a signed, unexpired 45-second job for this key, the `delhi-1` policy and `p95-health` may trigger a fixed GET of `https://pninefive.xyz/health`. The response is read only up to 4 KiB plus one byte to detect overflow. Eight seconds maximum.
 - The signed observation carries the device and job IDs, sample timestamp, HTTP status, first byte and total milliseconds coarse failure category, reserved KiB and configured limit in MiB. The last accepted reading carries an estimate, which can lag new reservations. No bodies, headers, host metrics or addresses. A missing reading cannot declare a service outage. The operator can quarantine the device. Pause, revoke or global shutdown can reject a result already in flight.
 - Idle polling waits at least a minute with jitter. The local budget charges 64 KiB per TLS connection in advance, including pairing, polling, measurement and submission, even on failures. The maximum reservation is 128 MiB for a trial or per 24-hour period for an ongoing probe. DNS, TCP/IP framing, retransmissions and software downloads are outside that estimate. Use a network-level cap if required.
+
+## Customer-check scope
+
+The opt-in beta starts with the already paired Windows x64 service. A
+coordinator can offer expanded scope for the paired device. Once the
+compatible signed worker is available, open an ordinary terminal in the
+original paired Windows account and run
+`.\pninefive-probe-windows-amd64.exe review-customer-scope`. The command
+uses the original user-protected identity and opens the fixed pilot review page
+in your browser. It can work after the previous pilot browser session expires.
+The explicit review starts one bounded request to the coordinator and leaves
+local pairing and budget files alone. The service can keep running while you
+review. Never share the private review
+link or pairing data. Review the workload, hours and network visibility before
+you choose whether to accept. You can later withdraw the expanded scope from
+the pilot controls.
+
+Only the installed ongoing Windows worker polls for signed beta jobs. Linux
+continues the original first-party workload. Each job is
+bound to this device and expires after 45 seconds. Only allowlisted public
+HTTPS health paths can be checked, with normal TLS verification, a fresh DNS
+check and a pinned public connection on port 443. Beta jobs use a single GET.
+The worker neither reads nor stores the body. It sends timing, status, leaf
+certificate expiry, negotiated TLS version, selected header-presence flags
+and a scoped DNS fingerprint. Header values, raw addresses and credentials
+are never included in the result. The local device can see the approved
+destination. Each request keeps the existing eight-second and 64 KiB wire
+limits, quiet hours and five-minute local check interval.
+
+The coordinator retains the first-party policy when expanded scope is absent.
+If an older API has no beta polling route, the worker can resume first-party
+checks through the same identity. The local budget reserves both connections.
+Customer results are diagnostic and carry community provenance. During
+rollback, close customer dispatch before restoring the compatible worker. Keep
+the paired identity and existing service.
 
 ## Maintainers
 

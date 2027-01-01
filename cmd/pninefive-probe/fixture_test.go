@@ -47,7 +47,7 @@ func TestFixtureAPI(t *testing.T) {
 			return nil, errDestination
 		}
 	})
-	w := worker{b64.EncodeToString(key.Public().(ed25519.PublicKey)), key, pin, h}
+	w := worker{device: b64.EncodeToString(key.Public().(ed25519.PublicKey)), key: key, pin: pin, client: h}
 	ctx := context.Background()
 	if nonce := os.Getenv("P95_FIXTURE_NONCE"); nonce != "" {
 		if decode(nonce, 16) == nil {
@@ -67,7 +67,7 @@ func TestFixtureAPI(t *testing.T) {
 			t.Fatal("browser consent not recorded")
 		}
 	}
-	j, err := w.assignment(ctx)
+	j, err := w.assignment(ctx, false)
 	if err != nil || j.ID == "" {
 		t.Fatalf("expected a ready signed job, received %v", err)
 	}

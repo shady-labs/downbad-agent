@@ -24,8 +24,25 @@ func TestMain(m *testing.M) {
 	coordinatorKey = b64.EncodeToString(make([]byte, ed25519.PublicKeySize))
 	probeClient = func() *http.Client {
 		return &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
-			if r.URL.String() != endpoint+"poll" {
+			path, version := "poll", 1
+			if customerBetaSupported {
+				path, version = "beta-poll", 2
+			}
+			if r.Method != http.MethodPost || r.URL.String() != endpoint+path {
 				return nil, errDestination
+			}
+			data, err := bounded(r.Body)
+			var request envelope
+			if err != nil || !strictJSON(data, &request) {
+				return nil, errExchange
+			}
+			device := decode(request.Device, ed25519.PublicKeySize)
+			payload, err := b64.DecodeString(request.Payload)
+			var signed poll
+			if device == nil || err != nil || !ed25519.Verify(device, payload, decode(request.Signature, ed25519.SignatureSize)) ||
+				!strictJSON(payload, &signed) || signed.Version != version || signed.Type != path ||
+				signed.Device != request.Device || signed.At <= 0 || decode(signed.Nonce, 16) == nil {
+				return nil, errExchange
 			}
 			dir, err := installDir()
 			if err != nil {

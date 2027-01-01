@@ -1,5 +1,31 @@
 # pninefive agent handoff
 
+## New Delhi customer beta · 1 Jan 2027 UTC
+
+[Agent #64](https://github.com/shady-labs/downbad-agent/issues/64) adds a
+device-signed customer-scope review from the original paired Windows account
+and bounds beta assignments to verified public HTTPS health endpoints. The
+installed probe can accept the new jobs and continue its first-party checks
+through an older API. Per-request TLS and DNS facts stay source-scoped and
+exclude bodies and raw addresses. The [probe guide](docs/probe.md#customer-check-scope)
+covers review, scope withdrawal and rollback.
+
+- Deploy the compatible [API #207](https://github.com/shady-labs/downbad-infra/issues/207)
+  and [volunteer controls #198](https://github.com/shady-labs/downbad-interface/issues/198)
+  before enabling customer dispatch. Mark launch evidence on
+  [#209](https://github.com/shady-labs/downbad-infra/issues/209).
+- The existing paired host decides whether to approve the expanded workload.
+  Verify the protected publisher and obtain separate publication approval
+  before signing and distributing any new probe release. Keep the current
+  version, seed, supervisor and service identity. Linux keeps the v1
+  workload and its existing public-locator browser handoff. Disable customer
+  dispatch first on regression.
+- Local full race tests and vet passed. The restricted target, signed review,
+  rollback, DNS and disposable TLS fixtures passed. Windows x64 and both Linux
+  architecture builds verified their checksums. The offline SCM fixture now
+  validates the signed versioned poll before recording its budget rollover
+  marker. Native hosted CI remains the Windows service gate.
+
 ## Planned Sprint 5.5 detection · 30 Dec 2026 UTC
 
 [Agent #17](https://github.com/shady-labs/downbad-agent/issues/17) starts with Linux and Docker. Follow the [shared roadmap](https://github.com/shady-labs/downbad-interface/blob/master/IDEAS.md) and coordinate with [private dashboard #54](https://github.com/shady-labs/downbad-interface/issues/54). This is planning only. No release, collection or new privileges are authorized.

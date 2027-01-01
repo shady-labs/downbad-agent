@@ -181,7 +181,7 @@ func runLinuxWorker(root *os.Root) error {
 	defer cancel()
 	go func() { _, _ = io.Copy(io.Discard, os.Stdin); cancel() }()
 	key, device := s.identity()
-	w := worker{device, key, decode(coordinatorKey, 32), probeClient()}
+	w := worker{device: device, key: key, pin: decode(coordinatorKey, 32), client: probeClient()}
 	ongoing, err := w.checkHosting(ctx, root, &s)
 	if err == errStopped {
 		s.Ended = true
