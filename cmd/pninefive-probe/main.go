@@ -301,6 +301,11 @@ func run(parent context.Context, root *os.Root, s *state, open func(string) erro
 				waiting, delay = true, 5*time.Minute
 				continue
 			}
+			if err == errExchange {
+				fmt.Fprintln(os.Stderr, err)
+				delay = 5 * time.Minute
+				continue
+			}
 			if err != nil {
 				return err
 			}
