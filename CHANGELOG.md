@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document the verified platform command for reviewing a Delhi offer on an
+  existing pairing, including Linux hosts with an older supervisor.
 - Document public Community Probes enrollment using the existing signed worker. Public grants cover first-party pninefive health checks and keep the original Delhi pairing available.
 
 - Publish the signed Windows v0.4.0, Linux v0.2.0 and macOS v0.1.0 Delhi probe prereleases. The macOS gate checks installation, a synthetic first-party result, pause, replacement, resume and removal through launchd.

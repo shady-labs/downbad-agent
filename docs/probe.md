@@ -102,10 +102,13 @@ The trial ends at the agreed stop time, with a local maximum of 24 hours from th
 
 ## Customer-check scope
 
-The coordinator can offer expanded scope on an existing ongoing pairing. Once
-a compatible signed worker is available, open an interactive terminal in the
-original paired account and run the matching probe binary with
-`review-customer-scope`. Windows opens the fixed review page in your browser.
+The coordinator can offer expanded scope on an existing ongoing pairing. Open
+[pilot controls](https://pninefive.xyz/delhi/pilot) and choose the paired
+machine's operating system and architecture. Run the command it shows in an
+interactive terminal in the account that paired the probe. It verifies a copy
+of the signed release before running `review-customer-scope`. The older Linux
+`probe-worker` supervisor can keep running while a newer versioned worker
+handles review. Windows opens the fixed review page in your browser.
 Linux and macOS display a short-lived private link in your terminal. Open it
 only in your trusted browser and keep it out of transcripts and messages. You
 can review after the original browser session expires. The service keeps its
