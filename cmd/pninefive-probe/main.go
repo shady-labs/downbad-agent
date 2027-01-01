@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove | updates-on | updates-off | review-customer-scope")
+var usage = errors.New("usage: pninefive-probe connect [--headless] | init | run | status | pause | resume | quiet START_HOUR END_HOUR | quiet off | limit MIB | remove | updates-on | updates-off | upgrade (macOS) | review-customer-scope")
 
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, err)
@@ -57,10 +57,10 @@ func command(ctx context.Context, base string, args []string) error {
 	}
 	if action == "review-customer-scope" {
 		if !customerBetaSupported {
-			return errors.New("Customer-scope review is available on the paired Windows PC.")
+			return errors.New("Customer-scope review is unavailable for this operating system or architecture.")
 		}
-		if !interactive() {
-			return errors.New("Open a terminal in the original paired Windows account to review customer checks.")
+		if !customerReviewInteractive() {
+			return errors.New("Open an interactive terminal in the original paired account to review customer checks.")
 		}
 	}
 	root, err := openStore(base, action == "init" || action == "connect")

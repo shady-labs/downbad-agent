@@ -214,7 +214,8 @@ func remove(root *os.Root) error {
 	return nil
 }
 func (s *state) status(root *os.Root) {
-	fmt.Printf("Local pause %t · ended %t · checks %d/288 · reserved %d KiB of %d MiB\n", paused(root), s.Ended || s.Start > 0 && time.Since(time.UnixMilli(s.Start)) >= day, s.Checks, s.Reserved>>10, s.LimitMiB)
+	trialExpired := !s.background && s.Start > 0 && time.Since(time.UnixMilli(s.Start)) >= day
+	fmt.Printf("Local pause %t · ended %t · checks %d/288 · reserved %d KiB of %d MiB\n", paused(root), s.Ended || trialExpired, s.Checks, s.Reserved>>10, s.LimitMiB)
 	if s.QuietFrom != s.QuietUntil {
 		fmt.Printf("Quiet %02d:00–%02d:00 local time\n", s.QuietFrom, s.QuietUntil)
 	}

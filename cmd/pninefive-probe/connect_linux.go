@@ -16,17 +16,33 @@ func terminal(fd uintptr) bool {
 }
 
 func headlessInteractive() bool {
-	return (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") &&
-		terminal(os.Stdin.Fd()) && terminal(os.Stdout.Fd())
+	return customerBetaSupported && terminal(os.Stdin.Fd()) && terminal(os.Stdout.Fd())
 }
 
 func interactive() bool {
 	return headlessInteractive() && os.Getenv("SSH_CONNECTION") == "" && os.Getenv("SSH_TTY") == ""
 }
 
-const customerBetaSupported = false
+const customerBetaSupported = runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64"
 
-func openCustomerReview(string) error { return errDesktop }
+func customerReviewInteractive() bool {
+	if !headlessInteractive() {
+		return false
+	}
+	in, err := os.Stdin.Stat()
+	if err != nil {
+		return false
+	}
+	out, err := os.Stdout.Stat()
+	return err == nil && os.SameFile(in, out)
+}
+
+func openCustomerReview(claim string) error {
+	if !customerReviewInteractive() {
+		return errDesktop
+	}
+	return writeCustomerReviewLink(os.Stdout, claim)
+}
 
 func openPairing(locator string) error {
 	if !interactive() || decode(locator, 32) == nil {

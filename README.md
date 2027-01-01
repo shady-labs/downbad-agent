@@ -12,9 +12,9 @@ The [Linux and Docker detection plan](https://github.com/shady-labs/downbad-agen
 
 ## [Delhi volunteer probe](docs/probe.md)
 
-This separate probe is invite-only. Windows x64 supports signed releases and updates; Linux x64 and ARM64 support reviewed source builds for trials and explicitly approved systemd user services. Linux ongoing services support architecture-bound signed worker updates. Existing manual installations require a local supervisor upgrade and `updates-on`; new installations enable updates after local approval. Use `updates-off` to opt out. For Linux over SSH, use `connect --headless` from an interactive terminal and compare the code in your trusted browser. See the [Linux setup](docs/probe.md#linux-setup). Maintainers can verify downloaded Linux signatures and digests without a signing key using `go run ./cmd/probe-release -verify-linux DIRECTORY`. The [quick test](https://pninefive.xyz/delhi) is optional. Monitoring agents never volunteer automatically. Open the private link in your default browser, verify and launch the signed program, match eight characters and select **Confirm this PC**. Wait for a fresh accepted result. No manual device ID exchange or MCP setup is needed.
+This separate probe is invite-only. Build targets are Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. A trial runs in the foreground. Ongoing hosting requires a signed grant and local approval to install the Windows service, Linux systemd user service or macOS login agent. Windows and Linux have separate signed update channels. macOS upgrades use a verified download installed by the host. See [platform setup and verification](docs/probe.md). The [quick test](https://pninefive.xyz/delhi) is optional.
 
-An already-paired ongoing Windows host can use the [customer-scope review](docs/probe.md#customer-check-scope) once their coordinator offers it and a compatible signed worker is available. The existing service retains its paired identity and first-party health checks.
+An already-paired ongoing host can use the [customer-scope review](docs/probe.md#customer-check-scope) once their coordinator offers it and a compatible signed worker is available. The existing service retains its paired identity and first-party health checks. Maintainers can build all five candidates and their checksums with `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Candidate builds are unsigned. Publication follows the protected platform workflows.
 
 Keep the window open during the 24-hour trial. A trusted invitation may skip the trial. Ongoing hosting needs your explicit approval and local Windows administrator permission for service installation and controls. The service starts at boot, checks for signed worker updates and supports local pause and removal.
 
@@ -278,7 +278,7 @@ After exit, delete the installation folder. Remove the server from Infrastructur
 ```text
 cmd/agentctl/            Offline host plans, signed updates and rollback
 internal/monitortarget/  One-use enrollment target and validation tests
-cmd/pninefive-probe/     Standalone community probe and Windows service
+cmd/pninefive-probe/     Standalone community probe and platform services
 internal/agentrelease/   Version-bound release manifest verification
 cmd/downbad-agent/       Linux, macOS and Windows clients and platform tests
 cmd/release-notes/       Build, verify and publish agent releases

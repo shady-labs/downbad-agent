@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Build the Delhi probe for Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. Add a macOS login agent and enable paired-device scope review on Linux and macOS. Preserve the existing Windows and Linux releases and update feeds.
+
 - Add a paired-device Windows review command and restricted customer health
   checks for the opt-in New Delhi beta. Existing first-party pairing and
   ongoing service continue through the legacy protocol.

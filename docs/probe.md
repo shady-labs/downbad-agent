@@ -1,10 +1,10 @@
 # Delhi volunteer probe
 
-[Volunteer instructions](probe-release.md) · [Pilot scope](https://github.com/shady-labs/downbad-interface/issues/132) · [Worker #50](https://github.com/shady-labs/downbad-agent/issues/50)
+[Windows verification](probe-release.md) · [Linux verification](probe-linux-release.md) · [macOS verification](probe-macos-release.md) · [Pilot scope](https://github.com/shady-labs/downbad-interface/issues/132)
 
-Invited Windows x64 and Linux x64/ARM64 hosts can run a foreground trial. Windows x64 and Linux support explicitly accepted ongoing hosting, with separate local installation decisions. Run the verified Windows release or coordinator-reviewed Linux build as a standard user. Neither path needs an open port, Docker, workspace account or MCP. Only an explicitly accepted ongoing invitation permits service installation. Never provide administrator or cloud credentials. The packet source IP is visible to the service and network providers. The current consent notice controls retention and access. Decline if these arrangements do not work for you.
+Invited Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon hosts can run a foreground trial with a compatible verified build. Ongoing hosting requires separate local approval after accepting the ongoing invitation. Run as a standard user. You only need outbound HTTPS and your private invitation. The packet source IP is visible to the service and network providers. The current consent notice controls retention and access.
 
-## Guided setup
+## Windows setup
 
 The [quick test](https://pninefive.xyz/delhi) is optional and cannot sign you up. Use the private invitation in your default Windows browser and profile. Review the terms with the coordinator, including costs, data handling and an agreed stop time. Follow the [verification instructions](probe-release.md). Only then double-click the verified Windows x64 program. No arguments are needed.
 
@@ -40,6 +40,12 @@ New installations disclose update traffic and enable updates after local confirm
 
 [Linux release and verification instructions](probe-linux-release.md) cover the separate protected publisher. Publication requires current green master, immutable assets and approval from the existing `agent-release` reviewer. No protected settings, private signing keys or Windows feed identifiers change.
 
+
+## macOS setup
+
+Use a verified macOS build for the invited computer. `uname -m` reports `arm64` on Apple silicon and `x86_64` on Intel. Open the private invitation in your trusted browser, then run the matching binary from Terminal with `connect`. For a remote terminal use `connect --headless` with both input and output attached to the terminal. Only confirm a code you can see on the invited computer. Use `status` and the pilot page to confirm a fresh reading.
+
+A trial runs in the foreground until you exit or the approved window ends. An ongoing grant and local `yes` install a per-user LaunchAgent that starts when that user logs in. It runs as that user, uses the account's private application support directory and needs no `sudo`. Use `pause`, `resume` or `remove` to manage it. Removing a local installation and deleting its server pairing are separate actions. [Verify the matching download before setup or upgrade.](probe-macos-release.md)
 
 ## Windows ongoing hosting
 
@@ -80,22 +86,18 @@ The trial ends at the agreed stop time, with a local maximum of 24 hours from th
 
 ## Customer-check scope
 
-The opt-in beta starts with the already paired Windows x64 service. A
-coordinator can offer expanded scope for the paired device. Once the
-compatible signed worker is available, open an ordinary terminal in the
-original paired Windows account and run
-`.\pninefive-probe-windows-amd64.exe review-customer-scope`. The command
-uses the original user-protected identity and opens the fixed pilot review page
-in your browser. It can work after the previous pilot browser session expires.
-The explicit review starts one bounded request to the coordinator and leaves
-local pairing and budget files alone. The service can keep running while you
-review. Never share the private review
-link or pairing data. Review the workload, hours and network visibility before
-you choose whether to accept. You can later withdraw the expanded scope from
+The coordinator can offer expanded scope on an existing ongoing pairing. Once
+a compatible signed worker is available, open an interactive terminal in the
+original paired account and run the matching probe binary with
+`review-customer-scope`. Windows opens the fixed review page in your browser.
+Linux and macOS display a short-lived private link in your terminal. Open it
+only in your trusted browser and keep it out of transcripts and messages. You
+can review after the original browser session expires. The service keeps its
+identity and can continue running during review. Check the workload, hours and
+network visibility before accepting. Withdraw the expanded scope at any time in
 the pilot controls.
 
-Only the installed ongoing Windows worker polls for signed beta jobs. Linux
-continues the original first-party workload. Each job is
+Only a compatible installed ongoing worker polls for signed beta jobs. Each job is
 bound to this device and expires after 45 seconds. Only allowlisted public
 HTTPS health paths can be checked, with normal TLS verification, a fresh DNS
 check and a pinned public connection on port 443. Beta jobs use a single GET.
@@ -115,7 +117,7 @@ the paired identity and existing service.
 
 ## Maintainers
 
-Build from the reviewed release commit using the Go version pinned in go.mod. Run `go vet ./...`, `go test -race ./...` and `bash scripts/build-probe.sh`. Compare SHA256SUMS with a second clean build. The script embeds a separate update verification key and the coordinator public key from `cmd/pninefive-probe/coordinator.pub`. A direct build without the pin refuses network mode. Coordinate a new signed version before rotating that key.
+Build from the reviewed release commit using the Go version pinned in go.mod. Run `go vet ./...`, `go test -race ./...` and `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Compare SHA256SUMS with a second clean build. The script embeds a separate update verification key and the coordinator public key from `cmd/pninefive-probe/coordinator.pub`. A direct build without the pin refuses network mode. Coordinate a new signed version before rotating that key.
 
 The [manual probe workflow](../.github/workflows/probe.yml) signs only an approved `probe-v0.3.0` Windows x64 prerelease from green master. Check the exact build, package, signature and checksums before sharing. The protected agent-release environment signs a distinct domain-separated probe-update.txt manifest binding the tag and binary digest. Sigstore also verifies the executable. The monitoring agent VERSION, pins and feed stay separate. Bump internal/proberelease.Current and the manual workflow tag together. Never mark this pilot as latest. A new pilot release requires a reviewed workflow and new tag. On rollback stop issuing work, revoke pairings, stop local processes and withdraw distribution. Never silently replace signed files.
 
@@ -123,4 +125,4 @@ The [manual probe workflow](../.github/workflows/probe.yml) signs only an approv
 
 The synthetic tests cover signed pairing, code display, browser failure, wrong responses, withdrawal, five-minute expiration, retries, offline identity creation, reopening without rotation, local pause, removal alongside unrelated state, signature and policy checks, clock and budget limits, disconnects, stale and rejected jobs, a redirect, oversize body and local cancellation. `TestFixtureAPI` is an optional disposable loopback exchange using synthetic Ed25519 keys and an in-memory measurement. No volunteer traffic is generated by tests.
 
-A macOS ARM64 rehearsal measured about 9.7 MiB peak RSS for the offline status command and 10.2 MiB for a test process with one synthetic success. Both used less than the 0.01-second CPU display resolution. These are development measurements. Confirm idle and active CPU, memory, transfer size and removal on the consenting Windows host before any further rollout. macOS and Windows ARM64 builds are for development only. Linux x64 and ARM64 use the reviewed source-build procedure above; the Linux publisher and automatic updater have separate release and native validation requirements.
+A macOS ARM64 rehearsal measured about 9.7 MiB peak RSS for the offline status command and 10.2 MiB for a test process with one synthetic success. Both used less than the 0.01-second CPU display resolution. These are development measurements. Confirm idle and active CPU, memory, transfer size and removal on each consenting host before rollout. Windows ARM64 is outside this build matrix. Cross-builds establish packaging coverage. Verify the installed service separately on each supported operating system.

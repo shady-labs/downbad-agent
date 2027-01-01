@@ -1,0 +1,126 @@
+name: macOS Delhi probe
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+      - 'cmd/pninefive-probe/**'
+      - 'cmd/probe-release/**'
+      - 'internal/proberelease/**'
+      - 'scripts/build-probe.sh'
+      - 'docs/probe*.md'
+      - '.github/workflows/probe-macos.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+      - 'cmd/pninefive-probe/**'
+      - 'cmd/probe-release/**'
+      - 'internal/proberelease/**'
+      - 'scripts/build-probe.sh'
+      - 'docs/probe*.md'
+      - '.github/workflows/probe-macos.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Type probe-macos-v0.1.0 to publish the signed macOS pilot
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: macos-delhi-probe-${{ github.ref }}
+jobs:
+  verify:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Test macOS probe lifecycle with isolated fixtures
+        run: |
+          go vet ./cmd/pninefive-probe
+          go test -race -count=1 ./cmd/pninefive-probe
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Cross-build and verify all five probe binaries
+        run: |
+          bash scripts/build-probe.sh dist-probe-ci all
+          bash scripts/build-probe.sh dist-probe-rebuild all
+          diff -r dist-probe-ci dist-probe-rebuild
+  publish:
+    needs: [verify, package]
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-macos-v0.1.0'
+    environment: agent-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    env:
+      TAG: probe-macos-v0.1.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require current green master and unused macOS tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh run list --workflow ci.yml --branch master --event push --commit "$GITHUB_SHA" --json conclusion --jq '.[0].conclusion')" = success
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq length)" = 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Rebuild the verified macOS package on the trusted runner
+        run: |
+          go mod verify
+          bash scripts/build-probe.sh dist-probe-macos macos
+          bash scripts/build-probe.sh dist-probe-macos-rebuild macos
+          diff -r dist-probe-macos dist-probe-macos-rebuild
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.5
+      - name: Sign and verify both macOS binaries
+        working-directory: dist-probe-macos
+        run: |
+          for asset in pninefive-probe-darwin-amd64 pninefive-probe-darwin-arm64; do
+            cosign sign-blob --yes --bundle "$asset.sigstore.json" "$asset"
+            cosign verify-blob --bundle "$asset.sigstore.json" \
+              --certificate-identity 'https://github.com/shady-labs/downbad-agent/.github/workflows/probe-macos.yml@refs/heads/master' \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com "$asset"
+          done
+      - name: Verify downloaded draft before releasing a separate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" dist-probe-macos/* --draft --prerelease --target "$GITHUB_SHA" \
+            --title 'pninefive Delhi probe v0.1.0 · macOS' --notes-file docs/probe-macos-release.md
+          gh release download "$TAG" --dir downloaded-macos
+          diff -r dist-probe-macos downloaded-macos
+          (cd downloaded-macos && sha256sum -c SHA256SUMS)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+          gh release edit "$TAG" --draft=false --prerelease --latest=false

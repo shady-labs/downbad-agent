@@ -5,12 +5,24 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"errors"
+	"fmt"
+	"io"
 	"time"
 )
 
 const reviewPage = origin + "/delhi/pilot#review="
 
 var errReview = errors.New("Could not verify a customer-scope review. Ask the coordinator to send an offer and try again on the already paired computer.")
+
+// The caller verifies that out is attached to the paired user's terminal.
+// Keep the short-lived claim out of child process arguments and logs.
+func writeCustomerReviewLink(out io.Writer, claim string) error {
+	if decode(claim, 32) == nil {
+		return errBrowser
+	}
+	_, err := fmt.Fprintln(out, "Open this private link in your trusted browser to review the offered scope. It expires in five minutes. Keep the link out of logs and messages.\n"+reviewPage+claim)
+	return err
+}
 
 type reviewStatement struct {
 	Version int    `json:"v"`
