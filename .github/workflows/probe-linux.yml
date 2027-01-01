@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Type probe-linux-v0.2.0 to publish the signed Linux pilot
+        description: Type probe-linux-v0.3.0 to publish the signed Linux pilot
         required: true
         type: string
 permissions: {}
@@ -43,7 +43,7 @@ jobs:
           diff -r dist-linux-probe dist-linux-rebuild
   publish:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-linux-v0.2.0'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-linux-v0.3.0'
     environment: agent-release
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -52,7 +52,7 @@ jobs:
       actions: read
       id-token: write
     env:
-      TAG: probe-linux-v0.2.0
+      TAG: probe-linux-v0.3.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -100,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$TAG" dist-linux-probe/* --draft --prerelease --target "$GITHUB_SHA" \
-            --title "pninefive Delhi Linux probe v0.2.0" --notes-file docs/probe-linux-release.md
+            --title "pninefive Delhi Linux probe v0.3.0" --notes-file docs/probe-linux-release.md
           gh release download "$TAG" --dir downloaded-linux
           go run ./cmd/probe-release -verify-linux downloaded-linux
           diff -r dist-linux-probe downloaded-linux

@@ -12,11 +12,11 @@ The [Linux and Docker detection plan](https://github.com/shady-labs/downbad-agen
 
 ## [Community probes](docs/probe.md)
 
-When applications open, use [Community Probes](https://pninefive.xyz/community-probes) to contribute pninefive health checks from your connection. Run the signed probe on the host, match its eight-character code in your signed-in browser, and keep the window open for review and a trial. The [Delhi quick test](https://pninefive.xyz/delhi) requires no installation. The probe is separate from the infrastructure monitoring agent.
+When applications open, use [Community Probes](https://pninefive.xyz/community-probes) to contribute pninefive health checks from your connection. Run the signed probe on the host, match its eight-character code in your signed-in browser, and keep the window open for the 24-hour trial. Review follows the trial. A confirmed retest or approved ongoing grant can continue on the existing pairing. The [Delhi quick test](https://pninefive.xyz/delhi) requires no installation.
 
 For an existing [Delhi review offer](docs/probe.md#customer-check-scope), use the platform command from pilot controls to run a verified release with your existing pairing.
 
-Signed downloads are available for [Windows x64](https://github.com/shady-labs/downbad-agent/releases/tag/probe-v0.4.0), [Linux x64 and ARM64](https://github.com/shady-labs/downbad-agent/releases/tag/probe-linux-v0.2.0), and [macOS Intel and Apple silicon](https://github.com/shady-labs/downbad-agent/releases/tag/probe-macos-v0.1.0).
+Use the [signed platform downloads](https://pninefive.xyz/community-probes) for Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon.
 
 Ongoing hosting requires a signed grant and local approval to install the Windows service, Linux systemd user service or macOS login agent. Windows and Linux have separate signed update channels. macOS upgrades use a verified download installed by the host. Maintainers can build all five unsigned candidates and their checksums with `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Publication follows the protected platform workflows.
 

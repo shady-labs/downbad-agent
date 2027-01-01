@@ -1,6 +1,6 @@
 # pninefive Delhi probe for macOS
 
-This probe is for invited hosts. It starts with the fixed pninefive health check. Customer checks require a separate scope decision by the host and explicit workspace and monitor opt-in. The probe is independent of the infrastructure monitoring agent.
+This probe supports public trials when Community Probes enrollment is open. It starts with the fixed pninefive health check. Customer checks require a separate scope decision by the host and explicit workspace and monitor opt-in. The probe is independent of the infrastructure monitoring agent.
 
 | Mac | Binary |
 |---|---|
