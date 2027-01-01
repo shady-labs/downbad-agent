@@ -1,8 +1,24 @@
-# Delhi volunteer probe
+# pninefive volunteer probe
 
 [Windows verification](probe-release.md) · [Linux verification](probe-linux-release.md) · [macOS verification](probe-macos-release.md) · [Pilot scope](https://github.com/shady-labs/downbad-interface/issues/132)
 
-Invited Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon hosts can run a foreground trial with a compatible verified build. Ongoing hosting requires separate local approval after accepting the ongoing invitation. Run as a standard user. You only need outbound HTTPS and your private invitation. The packet source IP is visible to the service and network providers. The current consent notice controls retention and access.
+## Apply to contribute
+
+When [Community Probes applications](https://pninefive.xyz/community-probes) open:
+
+1. Choose the machine's platform and verify the download using the links above. Launch the worker as a standard user.
+2. In your signed-in browser, match all eight case-sensitive characters displayed by the worker and confirm your machine. The address carries a lookup code in a fragment visible to your local browser. Existing signed workers open the Delhi pairing address, which routes public applications to Community Probes and preserves private invitations.
+3. Keep the window open for review and a foreground trial. The trial can run for up to 24 hours from the first pairing attempt on the host. The dashboard shows accepted pninefive health checks. Press Ctrl+C to stop the local worker, or use the dashboard to pause assignments or remove the pairing.
+
+For a local Windows x64 desktop, double-click the verified executable. On Linux or macOS, mark the verified file executable and run it with `connect` in a terminal. Use `connect --headless` over SSH with a TTY, and open the displayed address yourself. Keep the match code and address private.
+
+To continue after a trial, request ongoing hosting before the local trial ends. After review, the running worker can prompt to install a background service. Approve locally on the paired machine. Closing the window or pausing locally stops the process. Start the same worker again within the trial to continue. Removing a pairing stops server assignments. Use the local `remove` command separately to erase local state and uninstall an existing service.
+
+Contributors allow outbound HTTPS to pninefive. The public program checks the pninefive health endpoint only. The service and network providers can see the request's source IP. Customer checks stay off.
+
+## Private Delhi pilot
+
+The original invitation remains available to Delhi pilot hosts. The setup below covers that private flow, including legacy host controls and scope review.
 
 ## Windows setup
 
