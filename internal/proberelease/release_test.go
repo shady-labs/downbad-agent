@@ -50,7 +50,7 @@ func TestLinuxArchitectureAndChannelSignatures(t *testing.T) {
 	if _, err = SignLinux(key, "amd64", Current, body); err == nil {
 		t.Fatal("wrong channel tag")
 	}
-	if LinuxNewer(Current, LinuxCurrent) || Newer(LinuxCurrent, Current) || LinuxNewer("probe-linux-v0.0.9", LinuxCurrent) || !LinuxNewer("probe-linux-v0.1.1", LinuxCurrent) {
+	if LinuxNewer(Current, LinuxCurrent) || Newer(LinuxCurrent, Current) || LinuxNewer("probe-linux-v0.0.9", LinuxCurrent) || !LinuxNewer("probe-linux-v0.2.1", LinuxCurrent) {
 		t.Fatal("channel or rollback confusion")
 	}
 }

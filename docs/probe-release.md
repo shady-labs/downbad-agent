@@ -1,6 +1,6 @@
 **Invite-only Delhi pilot · Windows x64**
 
-Existing monitoring users need no update. This Windows probe checks only [pninefive health](https://pninefive.xyz/health). It does not enroll your computer in a workspace. The [manual test](https://pninefive.xyz/delhi) remains available without installation. A download alone does not authorize a trial.
+Existing monitoring users need no update. This Windows probe checks only [pninefive health](https://pninefive.xyz/health). It does not enroll your computer in a workspace. The [manual test](https://pninefive.xyz/delhi) remains available without installation. A download alone does not authorize a trial. The worker supports the separate customer-scope review, with customer dispatch off for this release.
 
 **Trial** · Close the window to stop. The default trial ends after 24 hours.
 
@@ -28,4 +28,4 @@ The Sigstore bundle authenticates the binary and the GitHub release workflow. Wi
 4. Keep the window open during a trial. The probe starts automatically after confirmation. Check [pilot activity](https://pninefive.xyz/delhi/pilot) for a fresh accepted result. Pairing alone does not prove a check was received.
 5. For trials press Ctrl+C at or before the agreed stop time. For ongoing hosting remove the service locally. Revoke and delete the pairing in the browser. From the verified folder run `.\pninefive-probe-windows-amd64.exe remove` in PowerShell and delete the executable. If browser access is lost, ask the coordinator for server-side deletion.
 
-[Local controls, budgets and troubleshooting](https://github.com/shady-labs/downbad-agent/blob/probe-v0.3.0/docs/probe.md)
+[Local controls, budgets and troubleshooting](https://github.com/shady-labs/downbad-agent/blob/probe-v0.4.0/docs/probe.md)
