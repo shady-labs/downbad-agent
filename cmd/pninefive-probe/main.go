@@ -266,7 +266,8 @@ func run(parent context.Context, root *os.Root, s *state, open func(string) erro
 	} else {
 		fmt.Println("pninefive · New Delhi    |    Keep this window open. Press Ctrl+C to stop.")
 	}
-	if open != nil {
+	expired := !s.background && s.Start > 0 && s.window(time.Now()) != nil
+	if open != nil && !expired {
 		fmt.Println("Checking your invitation…")
 		if err := w.pair(ctx, root, s, open, os.Stdout); err != nil {
 			if ctx.Err() != nil {
@@ -279,6 +280,8 @@ func run(parent context.Context, root *os.Root, s *state, open func(string) erro
 	fmt.Println("Waiting for a signed assignment.")
 	var delay time.Duration
 	var nextMode time.Time
+	waiting := false
+	offerHosting := open != nil
 	for {
 		select {
 		case <-ctx.Done():
@@ -287,13 +290,34 @@ func run(parent context.Context, root *os.Root, s *state, open func(string) erro
 		}
 		now := time.Now()
 		if err := s.window(now); err != nil {
-			return err
+			if s.background {
+				return err
+			}
+			ongoing, err := w.reopenTrial(ctx, root, s, now)
+			if err == errTrialWaiting {
+				if !waiting {
+					fmt.Println(errTrialWaiting)
+				}
+				waiting, delay = true, 5*time.Minute
+				continue
+			}
+			if err == errExchange {
+				fmt.Fprintln(os.Stderr, err)
+				delay = 5 * time.Minute
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			waiting = false
+			offerHosting = offerHosting || ongoing
+			nextMode = time.Time{}
 		}
 		if s.quiet(now) {
 			delay = 30 * time.Second
 			continue
 		}
-		if open != nil && !now.Before(nextMode) {
+		if offerHosting && !now.Before(nextMode) {
 			ongoing, err := w.checkHosting(ctx, root, s)
 			if ongoing {
 				return offerService(root)

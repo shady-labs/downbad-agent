@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reopen a completed public probe trial on the existing pairing for a confirmed
+  retest or approved ongoing grant, with a signed response from the coordinator.
 - Document the verified platform command for reviewing a Delhi offer on an
   existing pairing, including Linux hosts with an older supervisor.
 - Document public Community Probes enrollment using the existing signed worker. Public grants cover first-party pninefive health checks and keep the original Delhi pairing available.

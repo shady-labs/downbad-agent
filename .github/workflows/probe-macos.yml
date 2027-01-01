@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Type probe-macos-v0.1.0 to publish the signed macOS pilot
+        description: Type probe-macos-v0.2.0 to publish the signed macOS pilot
         required: true
         type: string
 
@@ -77,7 +77,7 @@ jobs:
           diff -r dist-probe-ci dist-probe-rebuild
   publish:
     needs: [verify, package]
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-macos-v0.1.0'
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'shady-labs/downbad-agent' && github.ref == 'refs/heads/master' && inputs.version == 'probe-macos-v0.2.0'
     environment: agent-release
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -86,7 +86,7 @@ jobs:
       actions: read
       id-token: write
     env:
-      TAG: probe-macos-v0.1.0
+      TAG: probe-macos-v0.2.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -125,7 +125,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$TAG" dist-probe-macos/* --draft --prerelease --target "$GITHUB_SHA" \
-            --title 'pninefive Delhi probe v0.1.0 · macOS' --notes-file docs/probe-macos-release.md
+            --title 'pninefive Delhi probe v0.2.0 · macOS' --notes-file docs/probe-macos-release.md
           gh release download "$TAG" --dir downloaded-macos
           diff -r dist-probe-macos downloaded-macos
           (cd downloaded-macos && sha256sum -c SHA256SUMS)

@@ -1,5 +1,15 @@
 # pninefive agent handoff
 
+## Public 24-hour probe trials · 1 Jan 2027 UTC
+
+[Infra #223](https://github.com/shady-labs/downbad-infra/issues/223) starts the
+first-party trial after verified public pairing. An expired foreground probe
+checks the signed `trial-reopen` response at bounded intervals, preserving
+the original identity and local measurement cadence. It can continue a retest
+or request local background installation after ongoing approval. Deploy the
+compatible API and verify signed Windows v0.5.0, Linux v0.3.0 and macOS v0.2.0
+before updating the web pins. Public intake and customer checks stay off.
+
 ## Delhi probe offer review · 1 Jan 2027 UTC
 
 Review recovery uses the pinned signed Windows, Linux or macOS release from

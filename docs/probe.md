@@ -8,11 +8,17 @@ When [Community Probes applications](https://pninefive.xyz/community-probes) ope
 
 1. Choose the machine's platform and verify the download using the links above. Launch the worker as a standard user.
 2. In your signed-in browser, match all eight case-sensitive characters displayed by the worker and confirm your machine. The address carries a lookup code in a fragment visible to your local browser. Existing signed workers open the Delhi pairing address, which routes public applications to Community Probes and preserves private invitations.
-3. Keep the window open for review and a foreground trial. The trial can run for up to 24 hours from the first pairing attempt on the host. The dashboard shows accepted pninefive health checks. Press Ctrl+C to stop the local worker, or use the dashboard to pause assignments or remove the pairing.
+3. Keep the window open for the foreground trial. The server ends assignments 24 hours after verified pairing. The dashboard shows accepted pninefive health checks while the trial is running and **Awaiting review** afterward. Press Ctrl+C to stop the local worker, or use the dashboard to pause assignments or remove the pairing.
 
 For a local Windows x64 desktop, double-click the verified executable. On Linux or macOS, mark the verified file executable and run it with `connect` in a terminal. Use `connect --headless` over SSH with a TTY, and open the displayed address yourself. Keep the match code and address private.
 
-To continue after a trial, request ongoing hosting before the local trial ends. After review, the running worker can prompt to install a background service. Approve locally on the paired machine. Closing the window or pausing locally stops the process. Start the same worker again within the trial to continue. Removing a pairing stops server assignments. Use the local `remove` command separately to erase local state and uninstall an existing service.
+Choose whether to keep hosting during setup. After the trial, a maintainer
+reviews the results. The current signed probe keeps the same pairing while
+waiting. Reopen it from the paired account if you closed it. A confirmed retest
+resumes first-party checks. An approved ongoing grant can prompt to install a
+background service on the paired machine. Approve that installation locally.
+Removing a pairing stops server assignments. Use the local `remove` command to
+erase local state and uninstall an existing service.
 
 Contributors allow outbound HTTPS to pninefive. The public program checks the pninefive health endpoint only. The service and network providers can see the request's source IP. Customer checks stay off.
 
@@ -138,7 +144,7 @@ the paired identity and existing service.
 
 Build from the reviewed release commit using the Go version pinned in go.mod. Run `go vet ./...`, `go test -race ./...` and `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Compare SHA256SUMS with a second clean build. The script embeds a separate update verification key and the coordinator public key from `cmd/pninefive-probe/coordinator.pub`. A direct build without the pin refuses network mode. Coordinate a new signed version before rotating that key.
 
-The [manual probe workflow](../.github/workflows/probe.yml) signs only an approved `probe-v0.4.0` Windows x64 prerelease from green master. Check the exact build, package, signature and checksums before sharing. The protected agent-release environment signs a distinct domain-separated probe-update.txt manifest binding the tag and binary digest. Sigstore also verifies the executable. The monitoring agent VERSION, pins and feed stay separate. Bump internal/proberelease.Current and the manual workflow tag together. Never mark this pilot as latest. A new pilot release requires a reviewed workflow and new tag. On rollback stop issuing work, revoke pairings, stop local processes and withdraw distribution. Never silently replace signed files.
+The [manual probe workflow](../.github/workflows/probe.yml) signs only an approved `probe-v0.5.0` Windows x64 prerelease from green master. Check the exact build, package, signature and checksums before sharing. The protected agent-release environment signs a distinct domain-separated probe-update.txt manifest binding the tag and binary digest. Sigstore also verifies the executable. The monitoring agent VERSION, pins and feed stay separate. Bump internal/proberelease.Current and the manual workflow tag together. Never mark this pilot as latest. A new pilot release requires a reviewed workflow and new tag. On rollback stop issuing work, revoke pairings, stop local processes and withdraw distribution. Never silently replace signed files.
 
 ### Verification scope
 
