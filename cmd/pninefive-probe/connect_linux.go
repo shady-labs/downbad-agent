@@ -24,6 +24,10 @@ func interactive() bool {
 	return headlessInteractive() && os.Getenv("SSH_CONNECTION") == "" && os.Getenv("SSH_TTY") == ""
 }
 
+const customerBetaSupported = false
+
+func openCustomerReview(string) error { return errDesktop }
+
 func openPairing(locator string) error {
 	if !interactive() || decode(locator, 32) == nil {
 		return errDesktop

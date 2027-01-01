@@ -94,15 +94,21 @@ type lookupFunc func(context.Context, string, string) ([]netip.Addr, error)
 type dialFunc func(context.Context, string, string) (net.Conn, error)
 
 func pinnedDial(lookup lookupFunc, dial dialFunc) dialFunc {
+	return pinnedHostDial(host, lookup, dial, nil)
+}
+
+// Keep the TLS name and Host header bound to this one approved DNS name.
+// The transport dials the checked address directly and never resolves it again.
+func pinnedHostDial(name string, lookup lookupFunc, dial dialFunc, observed func([]netip.Addr)) dialFunc {
 	return func(ctx context.Context, network, address string) (net.Conn, error) {
-		if network != "tcp" || address != host+":443" {
+		if network != "tcp" || address != net.JoinHostPort(name, "443") {
 			return nil, errDestination
 		}
-		addrs, err := lookup(ctx, "ip", host+".")
+		addrs, err := lookup(ctx, "ip", name+".")
 		if err != nil {
 			return nil, err
 		}
-		if len(addrs) == 0 {
+		if len(addrs) == 0 || (observed != nil && len(addrs) > 64) {
 			return nil, errDestination
 		}
 		for _, ip := range addrs {
@@ -115,6 +121,9 @@ func pinnedDial(lookup lookupFunc, dial dialFunc) dialFunc {
 		if err != nil {
 			return nil, err
 		}
+		if observed != nil {
+			observed(addrs)
+		}
 		limited := &limitedConn{Conn: c}
 		limited.remaining.Store(maxWireBytes)
 		return limited, nil
@@ -123,11 +132,15 @@ func pinnedDial(lookup lookupFunc, dial dialFunc) dialFunc {
 
 func client() *http.Client {
 	d := &net.Dialer{Timeout: deadline}
+	return newProbeClient(host, pinnedDial(net.DefaultResolver.LookupNetIP, d.DialContext))
+}
+
+func newProbeClient(name string, dial dialFunc) *http.Client {
 	return &http.Client{
 		Transport: &http.Transport{
-			DialContext:       pinnedDial(net.DefaultResolver.LookupNetIP, d.DialContext),
+			DialContext:       dial,
 			DisableKeepAlives: true, DisableCompression: true,
-			TLSClientConfig:        &tls.Config{MinVersion: tls.VersionTLS12, ServerName: host},
+			TLSClientConfig:        &tls.Config{MinVersion: tls.VersionTLS12, ServerName: name},
 			MaxResponseHeaderBytes: 8192,
 		},
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },

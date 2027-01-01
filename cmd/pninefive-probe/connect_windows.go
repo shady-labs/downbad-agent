@@ -7,6 +7,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const customerBetaSupported = runtime.GOARCH == "amd64"
+
 func interactive() bool {
 	var mode uint32
 	return runtime.GOARCH == "amd64" && os.Getenv("SSH_CONNECTION") == "" && os.Getenv("SSH_TTY") == "" &&
@@ -17,7 +19,18 @@ func interactive() bool {
 // The shell receives only the fixed pilot page and generated public locator.
 // No external command or shell expansion.
 func openPairing(locator string) error {
-	target, err := windows.UTF16PtrFromString(pairPage + locator)
+	return openPilotPage(pairPage, locator)
+}
+
+func openCustomerReview(claim string) error {
+	return openPilotPage(reviewPage, claim)
+}
+
+func openPilotPage(page, value string) error {
+	if decode(value, 32) == nil {
+		return errBrowser
+	}
+	target, err := windows.UTF16PtrFromString(page + value)
 	if err != nil {
 		return errBrowser
 	}
