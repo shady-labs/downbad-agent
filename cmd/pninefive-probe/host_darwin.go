@@ -146,6 +146,19 @@ func darwinUnitPath(root *os.Root) string {
 	return filepath.Join(filepath.Dir(filepath.Dir(root.Name())), "LaunchAgents", darwinLabel+".plist")
 }
 
+func sameDarwinPath(reported, expected string) bool {
+	if reported == expected {
+		return true
+	}
+	if !filepath.IsAbs(reported) {
+		return false
+	}
+	// launchd can canonicalize system aliases such as /var and /private/var.
+	actualPath, actualErr := filepath.EvalSymlinks(reported)
+	expectedPath, expectedErr := filepath.EvalSymlinks(expected)
+	return actualErr == nil && expectedErr == nil && actualPath == expectedPath
+}
+
 func darwinService(root *os.Root) (loaded, running bool, err error) {
 	data, err := darwinLaunchctl("print", darwinDomain()+"/"+darwinLabel)
 	if errors.Is(err, errDarwinAbsent) {
@@ -166,7 +179,7 @@ func darwinService(root *os.Root) (loaded, running bool, err error) {
 			running = true
 		}
 	}
-	if path != darwinUnitPath(root) || program != filepath.Join(root.Name(), darwinWorker) {
+	if !sameDarwinPath(path, darwinUnitPath(root)) || !sameDarwinPath(program, filepath.Join(root.Name(), darwinWorker)) {
 		return false, false, errors.New("A different login service is using the probe label. No service was changed.")
 	}
 	return true, running, nil
@@ -269,7 +282,7 @@ func offerService(root *os.Root) error {
 func runDarwinService(root *os.Root) error {
 	source, err := os.Executable()
 	loaded, _, serviceErr := darwinService(root)
-	if err != nil || source != filepath.Join(root.Name(), darwinWorker) || !darwinManaged(root) || serviceErr != nil || !loaded {
+	if err != nil || !sameDarwinPath(source, filepath.Join(root.Name(), darwinWorker)) || !darwinManaged(root) || serviceErr != nil || !loaded {
 		return errLocal
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

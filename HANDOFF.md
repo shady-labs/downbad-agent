@@ -6,6 +6,8 @@ Prepare Windows `probe-v0.4.0`, Linux `probe-linux-v0.2.0` and macOS `probe-maco
 
 Publish only from green master with the protected reviewer. Independently check all five downloaded binaries and their workflow signatures, plus the Windows and Linux update manifests. Then update the web guide downloads. Customer dispatch remains off. The existing Delhi host can keep the same pairing and first-party scope. [Rollout issue #209](https://github.com/shady-labs/downbad-infra/issues/209) tracks expanded host consent and the matched trial.
 
+macOS service control checks both loaded paths before acting and resolves system path aliases when needed. The hosted test still exercises the exact plist and executable path through real launchd.
+
 ## Delhi probe build matrix · 1 Jan 2027 UTC
 
 [Agent #64](https://github.com/shady-labs/downbad-agent/issues/64) now covers five builds across Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. Linux and macOS offer paired-user customer-scope review. macOS supports a foreground trial or an approved login agent with manual verified upgrades. The platform build script produces one checksum file and CI compares independent builds. The monitoring agent version and existing updater feeds are unchanged.

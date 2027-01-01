@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -161,7 +162,13 @@ func waitHostedDarwin(t *testing.T, root *os.Root, ready func(state) bool) state
 	for end := time.Now().Add(25 * time.Second); time.Now().Before(end); time.Sleep(250 * time.Millisecond) {
 		loaded, running, err := darwinService(root)
 		if err != nil {
-			t.Fatal("launchd did not report the expected service", err)
+			data, _ := darwinLaunchctl("print", darwinDomain()+"/"+darwinLabel)
+			for line := range strings.SplitSeq(string(data), "\n") {
+				if strings.HasPrefix(line, "\tpath = ") || strings.HasPrefix(line, "\tprogram = ") || strings.HasPrefix(line, "\tstate = ") {
+					t.Log(line)
+				}
+			}
+			t.Fatalf("expected plist %q and program %q: %v", darwinUnitPath(root), filepath.Join(root.Name(), darwinWorker), err)
 		}
 		s, err := load(root)
 		if loaded && running && err == nil && ready(s) {

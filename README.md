@@ -16,7 +16,7 @@ This separate probe is invite-only. Build targets are Windows x64, Linux x64 and
 
 An already-paired ongoing host can use the [customer-scope review](docs/probe.md#customer-check-scope) once their coordinator offers it and a compatible signed worker is available. The existing service retains its paired identity and first-party health checks. Maintainers can build all five candidates and their checksums with `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Candidate builds are unsigned. Publication follows the protected platform workflows.
 
-The macOS probe workflow verifies the login service with real launchd and a synthetic coordinator on a disposable standard-user runner before signing. It checks installation, the first accepted result, pause, manual replacement, resume and removal.
+The macOS probe workflow verifies the login service with real launchd and a synthetic coordinator on a disposable standard-user runner before signing. It checks installation, the first accepted result, pause, manual replacement, resume and removal. Service controls verify the registered plist and worker paths, including macOS system path aliases.
 
 Keep the window open during the 24-hour trial. A trusted invitation may skip the trial. Ongoing hosting needs your explicit approval and local Windows administrator permission for service installation and controls. The service starts at boot, checks for signed worker updates and supports local pause and removal.
 
