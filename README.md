@@ -14,6 +14,8 @@ The [Linux and Docker detection plan](https://github.com/shady-labs/downbad-agen
 
 This separate probe is invite-only. Build targets are Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. A trial runs in the foreground. Ongoing hosting requires a signed grant and local approval to install the Windows service, Linux systemd user service or macOS login agent. Windows and Linux have separate signed update channels. macOS upgrades use a verified download installed by the host. See [platform setup and verification](docs/probe.md). The [quick test](https://pninefive.xyz/delhi) is optional.
 
+Signed downloads are available for [Windows x64](https://github.com/shady-labs/downbad-agent/releases/tag/probe-v0.4.0), [Linux x64 and ARM64](https://github.com/shady-labs/downbad-agent/releases/tag/probe-linux-v0.2.0), and [macOS Intel and Apple silicon](https://github.com/shady-labs/downbad-agent/releases/tag/probe-macos-v0.1.0).
+
 An already-paired ongoing host can use the [customer-scope review](docs/probe.md#customer-check-scope) once their coordinator offers it and a compatible signed worker is available. The existing service retains its paired identity and first-party health checks. Maintainers can build all five candidates and their checksums with `bash scripts/build-probe.sh /tmp/pninefive-probe all`. Candidate builds are unsigned. Publication follows the protected platform workflows.
 
 The macOS probe workflow verifies the login service with real launchd and a synthetic coordinator on a disposable standard-user runner before signing. It checks installation, the first accepted result, pause, manual replacement, resume and removal. Service controls verify the registered plist and worker paths, including macOS system path aliases.

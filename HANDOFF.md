@@ -2,11 +2,11 @@
 
 ## Signed Delhi probe releases · 1 Jan 2027 UTC
 
-Prepare Windows `probe-v0.4.0`, Linux `probe-linux-v0.2.0` and macOS `probe-macos-v0.1.0` for [agent #64](https://github.com/shady-labs/downbad-agent/issues/64). The macOS release gate now rehearses installation, signed first-party exchange, pause, replacement, resume and removal with real launchd on a disposable macOS runner. The copied test executable uses an in-memory coordinator and synthetic identity.
+The protected workflows published five binaries from `4499b0a` for [agent #64](https://github.com/shady-labs/downbad-agent/issues/64). The signed update manifests for Windows and Linux verified with the pinned publisher key. All five binaries matched an independent rebuild and their workflow signatures and checksums verified. [Windows v0.4.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-v0.4.0) · [Linux v0.2.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-linux-v0.2.0) · [macOS v0.1.0](https://github.com/shady-labs/downbad-agent/releases/tag/probe-macos-v0.1.0)
 
-Publish only from green master with the protected reviewer. Independently check all five downloaded binaries and their workflow signatures, plus the Windows and Linux update manifests. Then update the web guide downloads. Customer dispatch remains off. The existing Delhi host can keep the same pairing and first-party scope. [Rollout issue #209](https://github.com/shady-labs/downbad-infra/issues/209) tracks expanded host consent and the matched trial.
+The Intel macOS release gate passed installation, first accepted result, pause, replacement, resume and removal with real launchd and a synthetic coordinator on a disposable runner. Apple silicon passed local fixture tests. The [web guide update](https://github.com/shady-labs/downbad-interface/pull/207) uses the independently verified assets.
 
-macOS service control checks both loaded paths before acting and resolves system path aliases when needed. The hosted test still exercises the exact plist and executable path through real launchd.
+Customer dispatch remains off. The existing Delhi host keeps its pairing and first-party scope. [Rollout issue #209](https://github.com/shady-labs/downbad-infra/issues/209) tracks the real host's upgrade, expanded consent and the matched trial.
 
 ## Delhi probe build matrix · 1 Jan 2027 UTC
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Gate signed Delhi probe releases on a disposable macOS launchd installation, synthetic first-party check, pause, replacement, resume and removal. Recognize macOS system path aliases without adopting an unrelated job. Prepare separate Windows, Linux and macOS prereleases.
+- Publish the signed Windows v0.4.0, Linux v0.2.0 and macOS v0.1.0 Delhi probe prereleases. The macOS gate checks installation, a synthetic first-party result, pause, replacement, resume and removal through launchd.
 
 - Build the Delhi probe for Windows x64, Linux x64 and ARM64, and macOS Intel and Apple silicon. Add a macOS login agent and enable paired-device scope review on Linux and macOS. Preserve the existing Windows and Linux releases and update feeds.
 
