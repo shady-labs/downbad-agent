@@ -22,8 +22,9 @@ covers review, scope withdrawal and rollback.
   dispatch first on regression.
 - Local full race tests and vet passed. The restricted target, signed review,
   rollback, DNS and disposable TLS fixtures passed. Windows x64 and both Linux
-  architecture builds verified their checksums. Native hosted CI remains the
-  Windows service gate.
+  architecture builds verified their checksums. The offline SCM fixture now
+  validates the signed versioned poll before recording its budget rollover
+  marker. Native hosted CI remains the Windows service gate.
 
 ## Planned Sprint 5.5 detection · 30 Dec 2026 UTC
 
