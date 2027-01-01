@@ -1,5 +1,14 @@
 # pninefive agent handoff
 
+## Delhi probe offer review · 1 Jan 2027 UTC
+
+Review recovery uses the pinned signed Windows, Linux or macOS release from
+[pilot controls](https://pninefive.xyz/delhi/pilot). The command verifies the
+download and uses the existing paired account. Linux updates can activate a
+versioned worker while the original `probe-worker` supervisor stays in place.
+No probe build is needed for this documentation update. Customer dispatch stays
+closed under [#209](https://github.com/shady-labs/downbad-infra/issues/209).
+
 ## Community Probes applications · 1 Jan 2027 UTC
 
 [Community Probes #132](https://github.com/shady-labs/downbad-interface/issues/132) reuses the existing signed Windows v0.4.0, Linux v0.2.0 and macOS v0.1.0 downloads. The API owns account applications, matching, review and signed grants. The web app owns the approval and status screens. The existing worker opens the fixed Delhi pairing address, and the web app routes public applications while preserving private invitations.
